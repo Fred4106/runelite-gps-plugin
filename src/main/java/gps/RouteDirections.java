@@ -468,7 +468,8 @@ final class RouteDirections {
             List<String> names = new ArrayList<>();
             for (var requirement : row.getItemRequirements().getRequirements()) {
                 int[] ids = requirement.getItemIds();
-                if (ids.length == 0) continue;
+                // Quantity 0 bars the row while the item is carried: nothing to withdraw for it.
+                if (ids.length == 0 || requirement.getQuantity() == 0) continue;
                 // The first alternative is the data's canonical choice for this slot.
                 String name = plugin.getClient().getItemDefinition(ids[0]).getName();
                 if (name == null || name.isEmpty() || "null".equals(name)) continue;
