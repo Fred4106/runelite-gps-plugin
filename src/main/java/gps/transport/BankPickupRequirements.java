@@ -219,8 +219,9 @@ public final class BankPickupRequirements {
         if (transport.getItemRequirements() == null) return true;
         for (var req : transport.getItemRequirements().getRequirements()) {
             int qty = requiredQuantity(req, coinPercent);
-            if (hasAnyItem(playerHas, req.getItemIds(), qty) || hasAnyItem(playerHas, req.getStaffIds(), 1)
-                || hasAnyItem(playerHas, req.getOffhandIds(), 1)) {
+            // Quantity 0 bars the row while the player carries the item.
+            if (qty == 0 ? !hasAnyItem(playerHas, req.getItemIds(), 1) : hasAnyItem(playerHas, req.getItemIds(), qty)
+                || hasAnyItem(playerHas, req.getStaffIds(), 1) || hasAnyItem(playerHas, req.getOffhandIds(), 1)) {
                 continue;
             }
             return false;
@@ -236,8 +237,8 @@ public final class BankPickupRequirements {
      */
     /** A requirement's quantity with the coin discount applied when it is a coin requirement. */
     private static int requiredQuantity(ItemRequirement req, int coinPercent) {
-        int qty = req.getQuantity() > 0 ? req.getQuantity() : 1;
-        if (coinPercent > 0 && coinPercent < 100 && req.getItemIds() != null) {
+        int qty = req.getQuantity();
+        if (qty > 0 && coinPercent > 0 && coinPercent < 100 && req.getItemIds() != null) {
             for (int itemId : req.getItemIds()) {
                 if (itemId == COINS_ID) return Math.max(1, qty * coinPercent / 100);
             }
@@ -262,6 +263,12 @@ public final class BankPickupRequirements {
         if (transport.getItemRequirements() == null) return pickups;
         for (var req : transport.getItemRequirements().getRequirements()) {
             int qty = requiredQuantity(req, coinPercent);
+            // A row barred while carrying the item (quantity 0) never asks the bank for it, and
+            // carrying one is not something a withdrawal can fix.
+            if (qty == 0) {
+                if (hasAnyItem(playerHas, req.getItemIds(), 1)) return null;
+                continue;
+            }
             // Already satisfied by player?
             if (hasAnyItem(playerHas, req.getItemIds(), qty) || hasAnyItem(playerHas, req.getStaffIds(), 1)
                 || hasAnyItem(playerHas, req.getOffhandIds(), 1)) {
