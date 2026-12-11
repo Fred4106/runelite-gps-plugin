@@ -17,6 +17,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -26,7 +27,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * Plan step L35: the generation controller, out of the plugin class. A mode change saves the
- * mode and regenerates once with the last inputs (the same mode again does nothing); opening the
+ * mode and regenerates once with the last inputs (the same mode again does nothing); a profile
+ * switch adopts the new profile's saved mode the same way without saving it; opening the
  * panel re-checks the auto-compute decision, which fires once per target set and never before the
  * generator exists; show more widens both the route budget and the cost band before regenerating.
  */
@@ -93,6 +95,28 @@ public class RouteControllerTest
 		assertEquals(List.of(AlternativeRoutesMode.OWNED_INVENTORY, AlternativeRoutesMode.ALL_EVERYTHING), modes.getAllValues());
 		assertEquals("the same destination, regenerated under the new mode", Set.of(TARGET), targets.getAllValues().get(1));
 		assertEquals(AlternativeRoutesMode.ALL_EVERYTHING, controller.mode());
+	}
+
+	/**
+	 * A RuneLite profile switch: the mode follows the new profile's saved choice and the routes
+	 * regenerate under it; nothing is saved over the new profile's choice, and a switch to the
+	 * same mode regenerates nothing.
+	 */
+	@Test
+	@SuppressWarnings("unchecked")
+	public void aProfileSwitchRegeneratesUnderTheNewProfilesModeWithoutSavingIt()
+	{
+		controller.start(service);
+		controller.trigger(START, Set.of(TARGET));
+		when(configManager.getConfiguration("gps", ChoiceStore.CONFIG_KEY_MODE)).thenReturn("ALL_EVERYTHING");
+		controller.restoreMode();
+		controller.restoreMode();
+
+		ArgumentCaptor<AlternativeRoutesMode> modes = ArgumentCaptor.forClass(AlternativeRoutesMode.class);
+		verify(service, times(2)).generate(eq(START), eq(Set.of(TARGET)), any(), modes.capture(), anyInt(), anyInt(),
+			anyInt(), any());
+		assertEquals(List.of(AlternativeRoutesMode.OWNED_INVENTORY, AlternativeRoutesMode.ALL_EVERYTHING), modes.getAllValues());
+		verify(configManager, never()).setConfiguration(anyString(), anyString(), anyString());
 	}
 
 	@Test

@@ -414,6 +414,9 @@ public class ShortestPathPlugin extends Plugin {
         companions.refresh();
     }
 
+    /** A RuneLite profile switch swaps the config underneath: the routes mode follows the new profile's. */
+    @Subscribe public void onProfileChanged(ProfileChanged event) { clientThread.invoke(routes::restoreMode); }
+
     @Subscribe public void onGameStateChanged(GameStateChanged event) {
         sidebar.onGameState(event.getGameState());
 

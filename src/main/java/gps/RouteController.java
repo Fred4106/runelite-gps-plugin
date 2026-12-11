@@ -38,10 +38,26 @@ import net.runelite.api.*;
 
     /** Startup, before the panel exists: the saved mode, the generator, the page budget. */
     void start(AlternativeRoutesService generator) {
-        AlternativeRoutesMode saved = choices.loadRoutesMode();
-        if (saved != null) mode = saved;
+        mode = savedMode();
         service = generator;
         session.setLimit(defaultLimit());
+    }
+
+    /**
+     * A RuneLite profile switch: the mode follows the newly active profile's saved choice, as a
+     * startup on that profile would, and the routes regenerate under it. Nothing is saved, or the
+     * previous profile's mode would be written over the new one's. Client thread.
+     */
+    void restoreMode() {
+        AlternativeRoutesMode saved = savedMode();
+        if (mode == saved) return;
+        mode = saved;
+        trigger(session.lastStart(), session.lastTargetsCopy());
+    }
+
+    /** The active profile's saved mode, or the default (carried items) when it saved none. */
+    private AlternativeRoutesMode savedMode() {
+        return Objects.requireNonNullElse(choices.loadRoutesMode(), AlternativeRoutesMode.OWNED_INVENTORY);
     }
 
     void shutdown() {
