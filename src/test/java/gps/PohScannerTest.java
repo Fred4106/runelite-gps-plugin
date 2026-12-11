@@ -36,8 +36,9 @@ public class PohScannerTest
 		// Every id detect() reacts to must be flagged, so the spawn-event fast path never misses
 		// furniture the tile scan would have found.
 		for (int id : new int[]{
-			ObjectID.POH_FAIRY_RING, ObjectID.POH_FAIRY_HOUSE, ObjectID.POH_FAIRY_HOUSE_OPEN,
-			ObjectID.POH_SPIRIT_TREE, ObjectID.POH_WILDERNESS_OBELISK,
+			ObjectID.POH_FAIRY_RING, ObjectID.POH_SPIRIT_RING, ObjectID.XMAS20_POH_SPIRIT_RING,
+			ObjectID.LEAGUE_5_POH_SPIRIT_RING, ObjectID.POH_SPIRIT_TREE, ObjectID.XMAS20_POH_SPIRIT_TREE,
+			ObjectID.LEAGUE_5_POH_SPIRIT_TREE, ObjectID.POH_NEXUS_PORTAL_LEAGUE_5, ObjectID.POH_WILDERNESS_OBELISK,
 			ObjectID.POH_JEWELLERY_BOX_1, ObjectID.POH_JEWELLERY_BOX_2, ObjectID.POH_JEWELLERY_BOX_3})
 		{
 			assertTrue(String.valueOf(id), PohScanner.isRecognised(id, Set.of()));
@@ -106,8 +107,39 @@ public class PohScannerTest
 	}
 
 	@Test
-	public void openFairyHouseAlsoCounts()
+	public void theTreasureHuntFairyHouseIsNotAFairyRing()
 	{
-		assertTrue(PohScanner.detect(Set.of(ObjectID.POH_FAIRY_HOUSE_OPEN), Set.of()).fairyRing);
+		// 13379/13380 are the "Treasure Hunt Fairy House" (game cache 2026-12-11: ops Activate and
+		// Remove only), a house piece with no fairy ring travel. Counting it ticked the fairy ring
+		// for houses that have none.
+		for (int id : new int[]{ObjectID.POH_FAIRY_HOUSE, ObjectID.POH_FAIRY_HOUSE_OPEN})
+		{
+			assertFalse(PohScanner.detect(Set.of(id), Set.of()).fairyRing);
+			assertFalse(PohScanner.isRecognised(id, Set.of()));
+		}
+	}
+
+	@Test
+	public void spiritualFairyTreesGiveBothTravelsAndSeasonalCopiesCount()
+	{
+		// The "Spiritual Fairy Tree" (29229, its Christmas 2020 copy 40779 and its Leagues V copy
+		// 27097) offers Tree and Ring-Zanaris/Ring-configure (game cache 2026-12-11): a spirit tree
+		// and a fairy ring in one piece.
+		for (int id : new int[]{ObjectID.POH_SPIRIT_RING, ObjectID.XMAS20_POH_SPIRIT_RING, ObjectID.LEAGUE_5_POH_SPIRIT_RING})
+		{
+			PohScanner.Detected detected = PohScanner.detect(Set.of(id), Set.of());
+			assertTrue(String.valueOf(id), detected.spiritTree);
+			assertTrue(String.valueOf(id), detected.fairyRing);
+		}
+		// The decorated (40778, "Christmas-Spirit Tree") and Leagues V (44936) spirit trees offer
+		// Travel and Last-destination like the plain one, and no ring ops.
+		for (int id : new int[]{ObjectID.XMAS20_POH_SPIRIT_TREE, ObjectID.LEAGUE_5_POH_SPIRIT_TREE})
+		{
+			PohScanner.Detected detected = PohScanner.detect(Set.of(id), Set.of());
+			assertTrue(String.valueOf(id), detected.spiritTree);
+			assertFalse(String.valueOf(id), detected.fairyRing);
+		}
+		// The Leagues V portal nexus (56075) has the nexus's Teleport and Teleport Menu.
+		assertTrue(PohScanner.detect(Set.of(ObjectID.POH_NEXUS_PORTAL_LEAGUE_5), Set.of()).nexus);
 	}
 }

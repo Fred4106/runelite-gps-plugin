@@ -80,14 +80,32 @@ public final class PohScanner {
             flags.contains("obelisk"), tier, portals, flags.contains("nexus"));
     }
 
-    /** Every furniture object id the scanner recognises — the spawn-event fast path filters on this. */
-    private static final Set<Integer> RECOGNISED_IDS = Set.of(
-        ObjectID.POH_FAIRY_RING, ObjectID.POH_FAIRY_HOUSE, ObjectID.POH_FAIRY_HOUSE_OPEN,
-        ObjectID.POH_SPIRIT_TREE, ObjectID.POH_WILDERNESS_OBELISK,
+    /**
+     * Every other furniture object id the scanner recognises: the spawn-event fast path filters on
+     * this. Not the "Treasure Hunt Fairy House" (POH_FAIRY_HOUSE, 13379/13380): its only ops are
+     * Activate and Remove, no fairy ring travel (game cache, 2026-12-11).
+     */
+    private static final Set<Integer> RECOGNISED_IDS = Set.of(ObjectID.POH_FAIRY_RING, ObjectID.POH_WILDERNESS_OBELISK,
         ObjectID.POH_JEWELLERY_BOX_1, ObjectID.POH_JEWELLERY_BOX_2, ObjectID.POH_JEWELLERY_BOX_3);
 
-    /** The portal nexus, teak to marble (game cache, 2026-10-13). */
-    private static final Set<Integer> NEXUS_IDS = Set.of(33408, 33409, 33410);
+    /**
+     * The spirit tree, its Christmas 2020 decorated copy (XMAS20_POH_SPIRIT_TREE 40778) and its
+     * Leagues V copy (LEAGUE_5_POH_SPIRIT_TREE 44936), all with the op Travel (game cache, 2026-12-11).
+     */
+    private static final Set<Integer> SPIRIT_TREES = Set.of(ObjectID.POH_SPIRIT_TREE, 40778, 44936);
+
+    /**
+     * The Spiritual Fairy Tree and its Christmas 2020 (XMAS20_POH_SPIRIT_RING 40779) and Leagues V
+     * (LEAGUE_5_POH_SPIRIT_RING 27097) copies: a spirit tree and a fairy ring in one piece (ops Tree
+     * and Ring-Zanaris/Ring-configure; game cache, 2026-12-11).
+     */
+    private static final Set<Integer> SPIRITUAL_FAIRY_TREES = Set.of(ObjectID.POH_SPIRIT_RING, 40779, 27097);
+
+    /**
+     * The portal nexus, teak to marble (game cache, 2026-10-13), and the Leagues V nexus
+     * (POH_NEXUS_PORTAL_LEAGUE_5 56075, ops Teleport and Teleport Menu; game cache, 2026-12-11).
+     */
+    private static final Set<Integer> NEXUS_IDS = Set.of(33408, 33409, 33410, 56075);
 
     /**
      * Whether this object id is POH furniture the scanner recognises, {@code portalIds} being the
@@ -95,7 +113,8 @@ public final class PohScanner {
      * also proof the loaded scene is a house.
      */
     public static boolean isRecognised(int objectId, Set<Integer> portalIds) {
-        return RECOGNISED_IDS.contains(objectId) || NEXUS_IDS.contains(objectId) || portalIds.contains(objectId);
+        return RECOGNISED_IDS.contains(objectId) || SPIRIT_TREES.contains(objectId) || SPIRITUAL_FAIRY_TREES.contains(objectId)
+            || NEXUS_IDS.contains(objectId) || portalIds.contains(objectId);
     }
 
     public static Detected detect(Set<Integer> objectIds, Set<Integer> portalIds) {
@@ -103,9 +122,9 @@ public final class PohScanner {
         portals.retainAll(portalIds);
         boolean nexus = false;
         for (int id : NEXUS_IDS) nexus |= objectIds.contains(id);
-        boolean fairyRing = objectIds.contains(ObjectID.POH_FAIRY_RING) || objectIds.contains(ObjectID.POH_FAIRY_HOUSE)
-            || objectIds.contains(ObjectID.POH_FAIRY_HOUSE_OPEN);
-        boolean spiritTree = objectIds.contains(ObjectID.POH_SPIRIT_TREE);
+        boolean spiritualFairyTree = !Collections.disjoint(objectIds, SPIRITUAL_FAIRY_TREES);
+        boolean fairyRing = spiritualFairyTree || objectIds.contains(ObjectID.POH_FAIRY_RING);
+        boolean spiritTree = spiritualFairyTree || !Collections.disjoint(objectIds, SPIRIT_TREES);
         boolean obelisk = objectIds.contains(ObjectID.POH_WILDERNESS_OBELISK);
         // Tiers are cumulative (each includes the ones below); pick the highest built.
         JewelleryBoxTier box = JewelleryBoxTier.NONE;
