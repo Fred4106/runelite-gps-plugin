@@ -127,6 +127,13 @@ import static gps.PanelWidgets.wrappedLabel;
         // Smart detection: while inside your house GPS auto-fills the furniture it can recognise.
         body.add(iconRow("house_portal", 18, toggle("pohSmartDetect", 0, true)));
         if (plugin.getGpsConfig().pohSmartDetect()) {
+            // Beside the detected list it rewrites, so the player can check what it saw.
+            JButton scan = PanelWidgets.subtleButton(new JButton("Scan my house"));
+            scan.setToolTipText("Stand in your own house and click this. GPS looks at the house once and sets the fairy ring, "
+                + "spirit tree, obelisk, jewellery box and portals to what is built there, so furniture you removed is turned off. "
+                + "Mounted items keep your own settings.");
+            scan.addActionListener(e -> plugin.scanHouse());
+            body.add(iconRow("house_portal", 18, scan));
             List<String> detected = plugin.getDetectedPohFurniture();
             if (!plugin.isPohScanned()) body.add(warningBanner("Enter your house once to auto-detect its furniture."));
             else if (detected.isEmpty())

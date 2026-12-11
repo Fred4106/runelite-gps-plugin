@@ -104,7 +104,7 @@ public class PohDetectionServiceTest
 			return tier;
 		}
 
-		/** Records the raise and applies it, as the real config does for the next scan. */
+		/** Records the write and applies it, as the real config does for the next scan. */
 		@Override
 		public void raise(String key, Object value)
 		{
@@ -112,13 +112,13 @@ public class PohDetectionServiceTest
 			switch (key)
 			{
 				case "usePohFairyRing":
-					fairyRing = true;
+					fairyRing = (Boolean) value;
 					break;
 				case "usePohSpiritTree":
-					spiritTree = true;
+					spiritTree = (Boolean) value;
 					break;
 				case "usePohObelisk":
-					obelisk = true;
+					obelisk = (Boolean) value;
 					break;
 				case "pohJewelleryBoxTier":
 					tier = (JewelleryBoxTier) value;
@@ -302,6 +302,73 @@ public class PohDetectionServiceTest
 		service.onTick();
 		assertFalse(service.isScanned());
 		assertEquals(0, scene.walks);
+	}
+
+	/**
+	 * The "Scan my house" button: one scan of the loaded house replaces the four furniture
+	 * declarations, the portal set and the nexus with what it sees, so removed furniture is
+	 * unticked. This is the report that started PR 37: an obelisk removed from the house stayed
+	 * offered, because passive scans only ever raise.
+	 */
+	@Test
+	public void scanMyHouseReplacesTheFurnitureAndPortalsWithWhatItSees()
+	{
+		when(configManager.getRSProfileConfiguration(GROUP, PohDetectionService.CONFIG_KEY_POH_FURNITURE))
+			.thenReturn("ORNATE,fairyRing,spiritTree,obelisk,nexus,portal:60790");
+		declarations.fairyRing = true;
+		declarations.spiritTree = true;
+		declarations.obelisk = true;
+		declarations.tier = JewelleryBoxTier.ORNATE;
+		PohDetectionService service = service();
+		service.restore();
+
+		// The obelisk, the spirit tree, the ornate box, the Trollheim portal and the nexus are
+		// gone; a basic box and a Lumbridge portal are built now, the fairy ring stays.
+		scene.house = true;
+		scene.ids.addAll(List.of(ObjectID.POH_FAIRY_RING, ObjectID.POH_JEWELLERY_BOX_1, 13616));
+		assertTrue(service.scanNow());
+
+		assertFalse("the removed obelisk is unticked", declarations.obelisk);
+		assertFalse(declarations.spiritTree);
+		assertTrue(declarations.fairyRing);
+		assertEquals(JewelleryBoxTier.BASIC, declarations.tier);
+		assertEquals(Set.of(13616), service.builtPortals());
+		assertFalse(service.hasNexus());
+		assertEquals(List.of("Basic jewellery box", "Fairy ring", "Lumbridge Portal"), service.detectedNames());
+		verify(configManager).setRSProfileConfiguration(GROUP, PohDetectionService.CONFIG_KEY_POH_FURNITURE,
+			"BASIC,fairyRing,portal:13616");
+		assertEquals("the routes and the panel refresh", 1, changes.get());
+	}
+
+	@Test
+	public void scanMyHouseReadsTheSceneAsItIsAndALaterPassiveScanKeepsItsResult()
+	{
+		// The obelisk spawned when the house loaded and was then removed in building mode: its
+		// spawn evidence lingers for the scene, but the button reads the scene as it is now, and
+		// the passive scan that follows must not raise the obelisk back from that evidence.
+		scene.house = true;
+		declarations.obelisk = true;
+		PohDetectionService service = service();
+		service.furnitureSpawned(ObjectID.POH_WILDERNESS_OBELISK);
+		assertTrue(service.scanNow());
+		assertFalse(declarations.obelisk);
+		service.onTick();
+		assertFalse(declarations.obelisk);
+		assertTrue(service.detectedNames().isEmpty());
+	}
+
+	@Test
+	public void scanMyHouseOutsideAHouseChangesNothing()
+	{
+		declarations.obelisk = true;
+		PohDetectionService service = service();
+		scene.ids.add(ObjectID.POH_FAIRY_RING);
+		assertFalse(service.scanNow());
+		assertTrue(declarations.obelisk);
+		assertTrue(declarations.raised.isEmpty());
+		assertFalse(service.isScanned());
+		assertEquals(0, scene.walks);
+		assertEquals(0, changes.get());
 	}
 
 	@Test

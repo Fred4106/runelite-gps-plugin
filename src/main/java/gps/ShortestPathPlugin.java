@@ -979,6 +979,17 @@ public class ShortestPathPlugin extends Plugin {
 
     public boolean isPohScanned() { return pohDetection != null && pohDetection.isScanned(); }
 
+    /**
+     * The House section's "Scan my house" button (Swing thread): one scan of the loaded house on
+     * the client thread (PohDetectionService.scanNow); outside a house a chat line says to enter it first.
+     */
+    public void scanHouse() {
+        clientThread.invoke(() -> {
+            if (!pohDetection.scanNow())
+                client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "GPS: enter your own house first, then click Scan my house.", null);
+        });
+    }
+
     /** The furniture the last house scan recognised, as display names (empty until scanned). */
     public List<String> getDetectedPohFurniture() {
         return pohDetection == null ? List.of() : pohDetection.detectedNames();

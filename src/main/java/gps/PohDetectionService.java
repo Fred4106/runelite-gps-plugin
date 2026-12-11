@@ -35,7 +35,11 @@ import net.runelite.client.config.*;
         Set<Integer> objectIds();
     }
 
-    /** The house declarations a scan may raise (a feature on, a higher jewellery tier), never lower. */
+    /**
+     * The house declarations a scan writes through {@code raise}: a passive scan only ever raises
+     * them (a feature on, a higher jewellery tier), never lowers; the "Scan my house" button
+     * ({@link #scanNow}) sets each to what it saw.
+     */
     interface Declarations {
         boolean fairyRing();
 
@@ -137,6 +141,32 @@ import net.runelite.client.config.*;
             detected = stored;
             scanned = true;
         }
+    }
+
+    /**
+     * The House section's "Scan my house" button: ONE scan of the loaded house that REPLACES the
+     * four furniture declarations, the portal set and the nexus with what it saw, so furniture
+     * removed from the house is unticked. Passive scans may only raise, because a scene can still
+     * be loading; this may also lower, because the player clicks it while standing in a house that
+     * has long finished loading, and the detected list is shown for them to check and click again.
+     * The tile walk alone counts: spawn evidence lingers for the scene after a piece is removed,
+     * so it is dropped here and the passive scan cannot raise that piece back. Mounted items are
+     * not scanned and stay the player's own settings. False (nothing done) outside a house.
+     */
+    boolean scanNow() {
+        Scene current = scene.get();
+        if (!current.isHouse()) return false;
+        spawned.clear();
+        PohScanner.Detected found = PohScanner.detect(current.objectIds(), portalNames.get().keySet());
+        scanned = true;
+        detected = found;
+        configManager.setRSProfileConfiguration(configGroup, CONFIG_KEY_POH_FURNITURE, PohScanner.encode(found));
+        declarations.raise("usePohFairyRing", found.fairyRing);
+        declarations.raise("usePohSpiritTree", found.spiritTree);
+        declarations.raise("usePohObelisk", found.obelisk);
+        declarations.raise("pohJewelleryBoxTier", found.jewelleryBox);
+        if (onChanged != null) onChanged.run();
+        return true;
     }
 
     /** Client thread, once per game tick. */

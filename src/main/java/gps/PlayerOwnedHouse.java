@@ -145,7 +145,10 @@ public final class PlayerOwnedHouse {
         return ids;
     }
 
-    /** The house declarations a scan may raise: read from the config, written through {@code raise}. */
+    /**
+     * The house declarations a scan writes (see PohDetectionService.Declarations): read from the
+     * config, written through {@code raise}.
+     */
     static PohDetectionService.Declarations declarations(ShortestPathConfig config, BiConsumer<String, Object> raise) {
         return new PohDetectionService.Declarations() {
             @Override public boolean fairyRing() {
