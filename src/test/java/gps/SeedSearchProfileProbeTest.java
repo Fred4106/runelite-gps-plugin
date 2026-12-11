@@ -80,7 +80,7 @@ public class SeedSearchProfileProbeTest
 		AlternativeRoutesMode mode) throws Exception
 	{
 		CountDownLatch latch = new CountDownLatch(1);
-		service.generate(start, Set.of(target), Set.of(), mode, 10, 3, false,
+		service.generate(start, Set.of(target), Set.of(), mode, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

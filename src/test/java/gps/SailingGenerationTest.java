@@ -142,7 +142,7 @@ public class SailingGenerationTest
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(start, Set.of(target), Set.of(),
-			mode, 10, 3, false,
+			mode, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

@@ -25,6 +25,7 @@ import gps.AlternativeRoutesMode;
 import gps.AlternativeRoutesService;
 import gps.RouteOption;
 import gps.TeleportMethod;
+import gps.WorldPointUtil;
 
 /**
  * Microbenchmark for the true end-to-end "find routes": one {@link AlternativeRoutesService}
@@ -146,8 +147,9 @@ public class GenerateBenchmark
 	{
 		final CountDownLatch latch = new CountDownLatch(1);
 		final AtomicReference<List<RouteOption>> out = new AtomicReference<>();
+		// A round trip comes back to where it starts, as one does when first set from the panel.
 		service.generate(start, targets, Set.<TeleportMethod>of(), routesMode, ROUTES_PER_PAGE, COST_MULTIPLE,
-			roundTrip,
+			roundTrip ? start : WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

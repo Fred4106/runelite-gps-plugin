@@ -71,7 +71,7 @@ public class UnifiedGenerationProbeTest
 		AtomicReference<Long> firstMs = new AtomicReference<>(-1L);
 		long start = System.nanoTime();
 		service.generate(WorldPointUtil.packWorldPoint(from[0], from[1], 0),
-			Set.of(WorldPointUtil.packWorldPoint(to[0], to[1], 0)), Set.of(), mode, limit, 3, false,
+			Set.of(WorldPointUtil.packWorldPoint(to[0], to[1], 0)), Set.of(), mode, limit, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (!routes.isEmpty() && firstMs.get() < 0)

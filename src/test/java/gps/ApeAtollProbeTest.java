@@ -58,7 +58,7 @@ public class ApeAtollProbeTest
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(WorldPointUtil.packWorldPoint(2465, 3496, 0),
 			Set.of(WorldPointUtil.packWorldPoint(2803, 2706, 0)), Set.of(),
-			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

@@ -33,6 +33,10 @@ import net.runelite.api.*;
     // the round-trip entry point after the targets, carried into every generation for this
     // destination (refresh, show more), cleared when a new target is set.
     private volatile boolean roundTrip;
+    // Where the player stood when the destination was set: a round trip's way home. It holds for
+    // the destination's life, so a refresh or an off-route recalculation, which regenerate from
+    // where the player is now, still come back to the same tile.
+    private volatile int home = WorldPointUtil.UNDEFINED;
     // The destination a nearest-bank trip replaced, resumed when the trip completes (see BankDetour).
     private final BankDetour bankTrip = new BankDetour();
 
@@ -48,6 +52,9 @@ import net.runelite.api.*;
     void setSource(String source) { this.source = source; }
 
     boolean isRoundTrip() { return roundTrip; }
+
+    /** The tile a round trip comes back to; UNDEFINED for a one-way destination. */
+    int returnTile() { return roundTrip ? home : WorldPointUtil.UNDEFINED; }
 
     /** "Set GPS Target" from the map menu: the pick is attributed to the map pin. Client thread. */
     void pin(int packed) {
@@ -243,6 +250,7 @@ import net.runelite.api.*;
         }
         int here = plugin.getPlayerLocation();
         if (here == WorldPointUtil.UNDEFINED) return;
+        home = here;
         marker.place(newTargets);
         offRoute.reset(here);
         Set<Integer> destinations = new HashSet<>(newTargets);

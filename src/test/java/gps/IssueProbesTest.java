@@ -154,7 +154,7 @@ public class IssueProbesTest
 		long start = System.nanoTime();
 		service.generate(WorldPointUtil.packWorldPoint(2936, 3281, 0),
 			Set.of(WorldPointUtil.packWorldPoint(1947, 4067, 0)), Set.of(),
-			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

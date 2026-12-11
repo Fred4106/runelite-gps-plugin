@@ -74,7 +74,7 @@ public class CivitasSpellProbeTest
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(WorldPointUtil.packWorldPoint(3162, 3486, 0),
 			Set.of(WorldPointUtil.packWorldPoint(2207, 3159, 0)), Set.of(),
-			AlternativeRoutesMode.OWNED_WITH_BANK, 10, 3, false,
+			AlternativeRoutesMode.OWNED_WITH_BANK, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

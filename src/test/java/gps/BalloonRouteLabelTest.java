@@ -80,7 +80,7 @@ public class BalloonRouteLabelTest
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(TAVERLEY_BASKET, Set.of(CRAFTING_GUILD_LANDING), Set.of(),
-			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

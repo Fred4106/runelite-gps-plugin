@@ -78,7 +78,7 @@ public class PohHeuristicRegressionTest
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(WorldPointUtil.packWorldPoint(2907, 10172, 0),
 			Set.of(WorldPointUtil.packWorldPoint(3009, 3487, 0)), Set.of(),
-			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)
@@ -127,7 +127,7 @@ public class PohHeuristicRegressionTest
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(WorldPointUtil.packWorldPoint(2907, 10172, 0),
 			Set.of(WorldPointUtil.packWorldPoint(3009, 3487, 0)), exclusions,
-			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

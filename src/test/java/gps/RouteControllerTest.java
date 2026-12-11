@@ -16,7 +16,6 @@ import org.mockito.junit.MockitoJUnitRunner;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -90,7 +89,7 @@ public class RouteControllerTest
 		ArgumentCaptor<Set<Integer>> targets = ArgumentCaptor.forClass(Set.class);
 		ArgumentCaptor<AlternativeRoutesMode> modes = ArgumentCaptor.forClass(AlternativeRoutesMode.class);
 		verify(service, times(2)).generate(eq(START), targets.capture(), any(), modes.capture(), anyInt(), anyInt(),
-			anyBoolean(), any());
+			anyInt(), any());
 		assertEquals(List.of(AlternativeRoutesMode.OWNED_INVENTORY, AlternativeRoutesMode.ALL_EVERYTHING), modes.getAllValues());
 		assertEquals("the same destination, regenerated under the new mode", Set.of(TARGET), targets.getAllValues().get(1));
 		assertEquals(AlternativeRoutesMode.ALL_EVERYTHING, controller.mode());
@@ -104,7 +103,7 @@ public class RouteControllerTest
 		controller.start(service);
 		when(plugin.getPathTargets()).thenReturn(Set.of());
 		controller.recompute();
-		verify(service, never()).generate(anyInt(), any(), any(), any(), anyInt(), anyInt(), anyBoolean(), any());
+		verify(service, never()).generate(anyInt(), any(), any(), any(), anyInt(), anyInt(), anyInt(), any());
 		assertTrue(controller.isCatalogDirty());
 	}
 
@@ -121,7 +120,7 @@ public class RouteControllerTest
 	{
 		when(plugin.getPathTargets()).thenReturn(Set.of(TARGET));
 		controller.maybeAutoCompute();
-		verify(service, never()).generate(anyInt(), any(), any(), any(), anyInt(), anyInt(), anyBoolean(), any());
+		verify(service, never()).generate(anyInt(), any(), any(), any(), anyInt(), anyInt(), anyInt(), any());
 
 		when(plugin.altStart()).thenReturn(START);
 		controller.start(service);
@@ -129,7 +128,7 @@ public class RouteControllerTest
 		controller.setPanelVisible(true);
 		controller.maybeAutoCompute();
 		verify(service, times(1)).generate(eq(START), eq(Set.of(TARGET)), any(), any(), eq(10), anyInt(),
-			anyBoolean(), any());
+			anyInt(), any());
 	}
 
 	@Test
@@ -148,7 +147,7 @@ public class RouteControllerTest
 		ArgumentCaptor<Integer> limits = ArgumentCaptor.forClass(Integer.class);
 		ArgumentCaptor<Integer> multiples = ArgumentCaptor.forClass(Integer.class);
 		verify(service, times(2)).generate(eq(START), eq(Set.of(TARGET)), any(), any(), limits.capture(),
-			multiples.capture(), anyBoolean(), any());
+			multiples.capture(), anyInt(), any());
 		assertTrue("the route budget grew", limits.getAllValues().get(1) > limits.getAllValues().get(0));
 		assertTrue("the cost band grew", multiples.getAllValues().get(1) > multiples.getAllValues().get(0));
 	}

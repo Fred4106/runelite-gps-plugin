@@ -91,7 +91,7 @@ public class TailDiversityTest
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(START, Set.of(TARGET), Set.of(), AlternativeRoutesMode.OWNED_WITH_BANK,
-			10, 3, false,
+			10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

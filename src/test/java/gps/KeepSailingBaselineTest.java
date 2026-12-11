@@ -94,7 +94,7 @@ public class KeepSailingBaselineTest
 	{
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
-		service.generate(HELM, Set.of(TARGET), Set.of(), AlternativeRoutesMode.ALL_EVERYTHING, limit, 3, false,
+		service.generate(HELM, Set.of(TARGET), Set.of(), AlternativeRoutesMode.ALL_EVERYTHING, limit, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

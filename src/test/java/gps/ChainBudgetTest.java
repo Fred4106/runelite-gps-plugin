@@ -106,7 +106,7 @@ public class ChainBudgetTest
 	{
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
-		service.generate(LUMBRIDGE, Set.of(VARROCK), Set.of(), AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+		service.generate(LUMBRIDGE, Set.of(VARROCK), Set.of(), AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

@@ -89,14 +89,16 @@ import static gps.transport.TransportType.*;
      */
     public void generate(int start, Set<Integer> targets, Set<TeleportMethod> userExclusions,
         AlternativeRoutesMode mode, int maxRoutes, ResultListener listener) {
-        generate(start, targets, userExclusions, mode, maxRoutes, 0, false, listener);
+        generate(start, targets, userExclusions, mode, maxRoutes, 0, WorldPointUtil.UNDEFINED, listener);
     }
 
     /**
-     * Round-trip variant: every produced route goes out to a target AND back to the start, ranked
-     * by the combined cost — the best round-trip destination is not necessarily the nearest one-way
-     * one (a marginally farther bank with a cheap way home, or bank-unlocked teleports for the
-     * return, can win).
+     * Round-trip variant: every produced route goes out to a target AND back to {@code returnTile},
+     * ranked by the combined cost: the best round-trip destination is not necessarily the nearest
+     * one-way one (a marginally farther bank with a cheap way home, or bank-unlocked teleports for
+     * the return, can win). The return tile is the caller's, not {@code start}: a round trip
+     * regenerated after the player moved still comes back to where it was set from.
+     * {@link WorldPointUtil#UNDEFINED} plans one-way routes.
      * <p>
      * {@code costMultiple} caps each search at {@code best route cost * costMultiple} (in addition
      * to the walk-cost ceiling), so only routes up to that many times the cheapest are computed —
@@ -106,13 +108,13 @@ import static gps.transport.TransportType.*;
      * could surface routes the cap held back.
      */
     public void generate(int start, Set<Integer> targets, Set<TeleportMethod> userExclusions,
-        AlternativeRoutesMode mode, int maxRoutes, int costMultiple, boolean roundTrip, ResultListener listener) {
+        AlternativeRoutesMode mode, int maxRoutes, int costMultiple, int returnTile, ResultListener listener) {
         int gen = generation.incrementAndGet();
         Set<Integer> targetsCopy = new HashSet<>(targets);
         Set<TeleportMethod> userExclusionsCopy = new HashSet<>(userExclusions);
         executor.submit(() -> {
             try {
-                computeRoutes(gen, start, targetsCopy, userExclusionsCopy, mode, maxRoutes, costMultiple, roundTrip, listener);
+                computeRoutes(gen, start, targetsCopy, userExclusionsCopy, mode, maxRoutes, costMultiple, returnTile, listener);
             }
             catch (Exception e) {
                 log.warn("Alternative route generation failed", e);
@@ -175,12 +177,12 @@ import static gps.transport.TransportType.*;
 
     private void computeRoutes(int gen, int start, Set<Integer> targets,
         Set<TeleportMethod> userExclusions, AlternativeRoutesMode mode, int maxRoutes, int costMultiple,
-        boolean roundTrip, ResultListener listener) {
+        int returnTile, ResultListener listener) {
         // The generation as phases over one context (plan step L3): prepare the query (resume or
         // refresh, sea legs), build the field and its verdict, start the concurrent walk search,
         // run the exclusion chain, fill the page (seeds, tail diversity), append the baselines,
         // finish (round trips, timing, resume state, the unreachable cause, the terminal update).
-        Generation g = prepare(gen, start, targets, userExclusions, mode, maxRoutes, costMultiple, roundTrip, listener);
+        Generation g = prepare(gen, start, targets, userExclusions, mode, maxRoutes, costMultiple, returnTile, listener);
         if (g == null) return;
         buildField(g);
         startWalkSearch(g);
@@ -198,7 +200,7 @@ import static gps.transport.TransportType.*;
      */
     private Generation prepare(int gen, int start, Set<Integer> targets,
         Set<TeleportMethod> userExclusions, AlternativeRoutesMode mode, int maxRoutes, int costMultiple,
-        boolean roundTrip, ResultListener listener) {
+        int returnTile, ResultListener listener) {
         int limit = Math.max(1, Math.min(maxRoutes, MAX_ROUTES_CAP));
         Set<Integer> rawTargets = new HashSet<>(targets);
         Set<Integer> ends = new HashSet<>(targets);
@@ -211,7 +213,7 @@ import static gps.transport.TransportType.*;
         // state is resumable, and widening only ever appends costlier routes. The already-found routes
         // go out in the very first update, so the panel never blanks while the extra ones compute.
         ResumeState prior = resumeState;
-        boolean resumed = !roundTrip && prior != null && prior.start == start && prior.rawTargets.equals(rawTargets)
+        boolean resumed = returnTile == WorldPointUtil.UNDEFINED && prior != null && prior.start == start && prior.rawTargets.equals(rawTargets)
             && prior.mode == mode && prior.userExclusions.equals(userExclusions)
             && limit >= prior.limit && costMultiple >= prior.costMultiple && (limit > prior.limit || costMultiple > prior.costMultiple);
 
@@ -340,7 +342,7 @@ import static gps.transport.TransportType.*;
             }
         }
 
-        var g = new Generation(gen, start, ends, userExclusions, mode, limit, costMultiple, roundTrip,
+        var g = new Generation(gen, start, ends, userExclusions, mode, limit, costMultiple, returnTile,
             listener, timer, catalog, unavailable, seedCandidates, routes, seenSignatures);
         g.excluded = excluded;
         g.chainTailCounts = chainTailCounts;
@@ -950,6 +952,8 @@ import static gps.transport.TransportType.*;
         final int limit;
         final int costMultiple;
         final boolean roundTrip;
+        /** Where a round trip comes back to; UNDEFINED for one-way. */
+        final int returnTile;
         final ResultListener listener;
         final GenTimer timer;
         final List<TeleportMethod> catalog;
@@ -987,7 +991,7 @@ import static gps.transport.TransportType.*;
         final AtomicReference<RouteOption> bestSail = new AtomicReference<>();
 
         Generation(int gen, int start, Set<Integer> ends, Set<TeleportMethod> userExclusions,
-            AlternativeRoutesMode mode, int limit, int costMultiple, boolean roundTrip, ResultListener listener,
+            AlternativeRoutesMode mode, int limit, int costMultiple, int returnTile, ResultListener listener,
             GenTimer timer, List<TeleportMethod> catalog, Map<TeleportMethod, MethodAvailability> unavailable,
             List<Transport> seedCandidates, List<RouteOption> routes, Set<String> seenSignatures) {
             this.gen = gen;
@@ -997,7 +1001,8 @@ import static gps.transport.TransportType.*;
             this.mode = mode;
             this.limit = limit;
             this.costMultiple = costMultiple;
-            this.roundTrip = roundTrip;
+            this.returnTile = returnTile;
+            this.roundTrip = returnTile != WorldPointUtil.UNDEFINED;
             this.listener = listener;
             this.timer = timer;
             this.catalog = catalog;
@@ -1541,21 +1546,21 @@ import static gps.transport.TransportType.*;
 
     /**
      * Extends each one-way route with its return leg: one search from the route's endpoint back to
-     * the start — all sharing a single start-rooted distance field — the two paths concatenated and
-     * re-scanned so methods, directions and progress work on the whole loop, then re-ranked by
-     * combined cost. The best round-trip destination is not necessarily the nearest one-way one.
+     * home, the trip's return tile (all sharing a single home-rooted distance field), the two
+     * paths concatenated and re-scanned so methods, directions and progress work on the whole
+     * loop, then re-ranked by combined cost. The best round-trip destination is not necessarily
+     * the nearest one-way one.
      * In bank mode the return leg naturally gets the banked-state teleports: the leg starts ON a
      * bank tile, so the engine flips into the banked state immediately.
      */
     private List<RouteOption> buildRoundTrips(Generation g, List<RouteOption> oneWays) {
         int gen = g.gen;
-        int start = g.start;
         Set<TeleportMethod> userExclusions = g.userExclusions;
         List<TeleportMethod> catalog = g.catalog;
         Map<TeleportMethod, MethodAvailability> unavailable = g.unavailable;
         ResultListener listener = g.listener;
         GenTimer timer = g.timer;
-        Set<Integer> home = Set.of(start);
+        Set<Integer> home = Set.of(g.returnTile);
         long fieldStart = System.nanoTime();
         // Return legs run uncapped, so keep the full flood here (a bounded one would stay correct
         // but could slow the uncapped searches); round-trip mode is the rare path.

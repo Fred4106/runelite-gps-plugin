@@ -135,7 +135,7 @@ public class HybridPageFillTest
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(WorldPointUtil.packWorldPoint(2927, 10165, 0),
 			Set.of(WorldPointUtil.packWorldPoint(3361, 3149, 0)), Set.of(),
-			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+			AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)
@@ -177,7 +177,7 @@ public class HybridPageFillTest
 			Set.of(WorldPointUtil.packWorldPoint(3014, 3194, 0),
 				WorldPointUtil.packWorldPoint(3014, 3195, 0),
 				WorldPointUtil.packWorldPoint(3015, 3195, 0)),
-			Set.of(), AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, false,
+			Set.of(), AlternativeRoutesMode.ALL_EVERYTHING, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)
@@ -216,7 +216,7 @@ public class HybridPageFillTest
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
 		service.generate(LUMBRIDGE, Set.of(BARROWS), Set.of(), AlternativeRoutesMode.ALL_EVERYTHING,
-			10, 3, false,
+			10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)

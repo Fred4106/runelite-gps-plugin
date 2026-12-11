@@ -19,7 +19,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -34,7 +33,8 @@ import static org.mockito.Mockito.when;
  * stands, the target, its source and a fresh one-way budget, arms the journey and resets the
  * off-route tracker; a clear forgets everything and keeps the catalog streaming; without a
  * player position nothing changes; a round-trip category keeps its flag past the target setter
- * and recomputes at once, and the next ordinary pin drops it; find-closest appends the category's
+ * and recomputes at once, and the next ordinary pin drops it; a round trip comes back to where it
+ * was set from however often it regenerates; find-closest appends the category's
  * sites to the current targets; a recalculation moves the start, drops the pick and regenerates.
  */
 @RunWith(MockitoJUnitRunner.class)
@@ -62,6 +62,7 @@ public class DestinationControllerTest
 	Client client;
 
 	private RouteSession session;
+	private RouteController routes;
 	private WorldMapMarker marker;
 	private OffRouteTracker offRoute;
 	private JourneyTracker journey;
@@ -87,12 +88,12 @@ public class DestinationControllerTest
 		lenient().when(plugin.getPlayerLocation()).thenReturn(HERE);
 		// The route controller reads the destination through the plugin's delegates.
 		lenient().when(plugin.getPathTargets()).thenAnswer(i -> destination.targets());
-		lenient().when(plugin.isRoundTripWanted()).thenAnswer(i -> destination.isRoundTrip());
+		lenient().when(plugin.roundTripReturnTile()).thenAnswer(i -> destination.returnTile());
 		lenient().when(plugin.altStart()).thenReturn(HERE);
 
 		ChoiceStore choices = new ChoiceStore(() -> configManager, Gson::new, "gps");
 		session = new RouteSession();
-		RouteController routes = new RouteController(plugin, session, new MethodExclusions(choices, DestinationControllerTest::noop), choices,
+		routes = new RouteController(plugin, session, new MethodExclusions(choices, DestinationControllerTest::noop), choices,
 			new PluginMessageBridge(plugin, () -> null));
 		routes.start(service);
 		marker = new WorldMapMarker(() -> mapPoints);
@@ -129,7 +130,7 @@ public class DestinationControllerTest
 		assertTrue(destination.targets().isEmpty());
 		assertNull(destination.source());
 		assertEquals(WorldPointUtil.UNDEFINED, marker.pinnedTile());
-		verify(service).generate(eq(WorldPointUtil.UNDEFINED), eq(Set.of()), any(), any(), anyInt(), anyInt(), anyBoolean(), any());
+		verify(service).generate(eq(WorldPointUtil.UNDEFINED), eq(Set.of()), any(), any(), anyInt(), anyInt(), anyInt(), any());
 	}
 
 	@Test
@@ -150,12 +151,38 @@ public class DestinationControllerTest
 		assertEquals(Set.of(BANK, THERE), destination.targets());
 		assertEquals("nearest bank", destination.source());
 		assertEquals("a category has no single tile to pin", WorldPointUtil.UNDEFINED, marker.pinnedTile());
-		verify(service, times(1)).generate(eq(HERE), eq(Set.of(BANK, THERE)), any(), any(), anyInt(), anyInt(), eq(true), any());
+		verify(service, times(1)).generate(eq(HERE), eq(Set.of(BANK, THERE)), any(), any(), anyInt(), anyInt(), eq(HERE), any());
 
 		destination.pin(THERE);
 		assertFalse("an ordinary destination is one-way again", destination.isRoundTrip());
 		destination.setNearestCategory(Set.of(), "nothing", true);
 		assertEquals("an empty category is ignored", Set.of(THERE), destination.targets());
+	}
+
+	/**
+	 * A round trip comes back to where the player stood when it was set. A refresh or an off-route
+	 * recalculation regenerates from wherever the player is now, and used to make that the new
+	 * home, so every reroute moved the way back. Home holds until the trip ends or the player
+	 * sets a new destination.
+	 */
+	@Test
+	public void aRoundTripKeepsItsHomeWhenItRegeneratesFromElsewhere()
+	{
+		destination.setNearestCategory(Set.of(BANK), "nearest bank", true);
+		verify(service).generate(eq(HERE), eq(Set.of(BANK)), any(), any(), anyInt(), anyInt(), eq(HERE), any());
+
+		int elsewhere = WorldPointUtil.packWorldPoint(3250, 3250, 0);
+		when(plugin.getPlayerLocation()).thenReturn(elsewhere);
+		when(plugin.altStart()).thenReturn(elsewhere);
+		destination.recalculateFrom(elsewhere, Set.of(BANK));
+		routes.recompute();
+		verify(service, times(2)).generate(eq(elsewhere), eq(Set.of(BANK)), any(), any(), anyInt(), anyInt(), eq(HERE), any());
+		assertEquals(HERE, destination.returnTile());
+
+		destination.pin(THERE);
+		assertEquals("an ordinary destination has no way back", WorldPointUtil.UNDEFINED, destination.returnTile());
+		destination.setNearestCategory(Set.of(BANK), "nearest bank", true);
+		assertEquals("a new round trip starts from where the player is now", elsewhere, destination.returnTile());
 	}
 
 	@Test
@@ -174,7 +201,7 @@ public class DestinationControllerTest
 		int elsewhere = WorldPointUtil.packWorldPoint(3250, 3250, 0);
 		destination.recalculateFrom(elsewhere, Set.of(THERE));
 		assertEquals(elsewhere, destination.start());
-		verify(service).generate(eq(elsewhere), eq(Set.of(THERE)), any(), any(), anyInt(), anyInt(), anyBoolean(), any());
+		verify(service).generate(eq(elsewhere), eq(Set.of(THERE)), any(), any(), anyInt(), anyInt(), anyInt(), any());
 	}
 
 	private static Destinations.NearestOption nearest(String id)

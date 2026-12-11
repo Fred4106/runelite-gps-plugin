@@ -67,7 +67,7 @@ public class BankModeUnreachableVerdictTest
 		{
 			CountDownLatch latch = new CountDownLatch(1);
 			AtomicReference<List<RouteOption>> out = new AtomicReference<>();
-			service.generate(LUMBRIDGE, Set.of(RAFT_DECK), Set.of(), AlternativeRoutesMode.OWNED_WITH_BANK, 10, 3, false,
+			service.generate(LUMBRIDGE, Set.of(RAFT_DECK), Set.of(), AlternativeRoutesMode.OWNED_WITH_BANK, 10, 3, WorldPointUtil.UNDEFINED,
 				(r, catalog, unavailable, done) ->
 				{
 					if (done)

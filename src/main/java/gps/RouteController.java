@@ -165,7 +165,7 @@ import net.runelite.api.*;
                 panel.displayRoutes(List.of(), currentCatalog, currentUnavailable, plugin.getUserExclusions(), true, hasTarget));
         }
         service.generate(start, ends, exclusions.live(), mode, session.limit(), session.costMultiple(),
-            plugin.isRoundTripWanted(), this::onUpdate);
+            plugin.roundTripReturnTile(), this::onUpdate);
     }
 
     /** A generation's stream (partial lists as routes are found) and its settle ({@code done}). */

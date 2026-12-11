@@ -1149,8 +1149,8 @@ public class ShortestPathPlugin extends Plugin {
 
     ShortestPathPanel panel() { return altPanel; }
 
-    /** Whether the current destination is a round trip (out and back), carried into every generation for it. */
-    boolean isRoundTripWanted() { return destination.isRoundTrip(); }
+    /** Where the current round trip comes back to (UNDEFINED: one-way), carried into every generation for it. */
+    int roundTripReturnTile() { return destination.returnTile(); }
 
     PohDetectionService pohDetection() { return pohDetection; }
 

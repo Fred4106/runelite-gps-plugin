@@ -76,6 +76,8 @@ public class ProvisionalDisplayLiveTest
 		Mockito.when(plugin.getGpsConfig()).thenReturn(cfg);
 		Mockito.when(plugin.getPathTargets()).thenReturn(targets);
 		Mockito.when(plugin.sortByEffectiveOrder(Mockito.any())).thenAnswer(i -> i.getArgument(0));
+		// One-way: a mock's default 0 is a real tile and would turn this into a round trip to it.
+		Mockito.when(plugin.roundTripReturnTile()).thenReturn(WorldPointUtil.UNDEFINED);
 		ConfigManager configManager = Mockito.mock(ConfigManager.class);
 		Mockito.when(configManager.getConfiguration("gps", ChoiceStore.CONFIG_KEY_MODE)).thenReturn(mode.name());
 		ChoiceStore choices = new ChoiceStore(() -> configManager, Gson::new, "gps");

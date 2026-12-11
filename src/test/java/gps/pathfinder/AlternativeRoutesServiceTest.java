@@ -14,6 +14,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.callback.ClientThread;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import org.junit.After;
 import org.junit.Before;
@@ -495,7 +496,7 @@ public class AlternativeRoutesServiceTest
 
 		CountDownLatch done = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> finalRoutes = new AtomicReference<>(List.of());
-		service.generate(varrockCentre, bankTiles, Set.of(), AlternativeRoutesMode.OWNED_INVENTORY, 5, 0, true,
+		service.generate(varrockCentre, bankTiles, Set.of(), AlternativeRoutesMode.OWNED_INVENTORY, 5, 0, varrockCentre,
 			(routes, catalog, unavailable, isDone) ->
 			{
 				if (isDone)
@@ -529,6 +530,47 @@ public class AlternativeRoutesServiceTest
 				route.getPath().get(turnaround).getPackedPosition() != varrockCentre);
 			assertTrue("Routes must be ranked by combined cost", route.getTotalCost() >= previousCost);
 			previousCost = route.getTotalCost();
+		}
+	}
+
+	/**
+	 * A round trip regenerated after the player moved (a refresh, an off-route recalculation)
+	 * still comes home: the outbound leg leaves from where the player is now, the return leg ends
+	 * at the tile the trip was set from, not at the new start.
+	 */
+	@Test
+	public void aRegeneratedRoundTripComesBackToItsReturnTileNotItsStart() throws Exception
+	{
+		int varrockCentre = WorldPointUtil.packWorldPoint(3213, 3424, 0);
+		Set<Integer> bankTiles = gps.Destinations.tilesForCategory("bank_round_trip", null);
+		PathfinderConfig planning = new TestPathfinderConfig(client, config).copyForPlanning();
+		planning.setPlanningMode(false);
+		planning.setConsiderBank(false);
+		AlternativeRoutesService service = new AlternativeRoutesService(clientThread, planning);
+
+		CountDownLatch done = new CountDownLatch(1);
+		AtomicReference<List<RouteOption>> finalRoutes = new AtomicReference<>(List.of());
+		service.generate(START, bankTiles, Set.of(), AlternativeRoutesMode.OWNED_INVENTORY, 5, 0, varrockCentre,
+			(routes, catalog, unavailable, isDone) ->
+			{
+				if (isDone)
+				{
+					finalRoutes.set(routes);
+					done.countDown();
+				}
+			});
+		assertTrue("Generation should complete", done.await(120, TimeUnit.SECONDS));
+		service.shutdown();
+
+		List<RouteOption> routes = finalRoutes.get();
+		assertTrue("Round-trip routes should be found", !routes.isEmpty());
+		for (RouteOption route : routes)
+		{
+			assertTrue("Every route must be flagged as a round trip", route.isRoundTrip());
+			List<PathStep> path = route.getPath();
+			assertEquals("The route leaves from where the player is now", START, path.get(0).getPackedPosition());
+			assertEquals("The route comes back to the trip's return tile", varrockCentre,
+				path.get(path.size() - 1).getPackedPosition());
 		}
 	}
 

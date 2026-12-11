@@ -80,7 +80,7 @@ public class MultiTargetFieldTest
 		AlternativeRoutesService service = new AlternativeRoutesService(clientThread, planning);
 		CountDownLatch latch = new CountDownLatch(1);
 		AtomicReference<List<RouteOption>> out = new AtomicReference<>();
-		service.generate(start, banks, Set.of(), mode, 10, 3, false,
+		service.generate(start, banks, Set.of(), mode, 10, 3, WorldPointUtil.UNDEFINED,
 			(routes, catalog, unavailable, done) ->
 			{
 				if (done)
