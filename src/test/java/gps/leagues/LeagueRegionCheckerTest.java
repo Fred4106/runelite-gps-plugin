@@ -1,5 +1,6 @@
 package gps.leagues;
 
+import java.util.Map;
 import org.junit.Test;
 import gps.WorldPointUtil;
 
@@ -35,20 +36,16 @@ public class LeagueRegionCheckerTest
 		assertFalse(LeagueRegionChecker.isInMisthalin(packed));
 	}
 
+	/**
+	 * The packaged table is read once and never swapped: a test-only hook that replaced it could
+	 * change the regions under a route search running at the same time. The parser is tested
+	 * directly instead.
+	 */
 	@Test
-	public void reloadOverridesMapping()
+	public void parseKeepsGoodRowsAndSkipsMalformedOnes()
 	{
-		// Capture original
-		int someTile = WorldPointUtil.packWorldPoint(640, 640, 0);
-		LeagueRegionChecker.reload("2570\tWILDERNESS\n");
-		try
-		{
-			assertEquals(LeagueRegion.WILDERNESS, LeagueRegionChecker.getRegion(someTile));
-		}
-		finally
-		{
-			// Reset to whatever the resource file ships
-			LeagueRegionChecker.reload(null);
-		}
+		Map<Integer, LeagueRegion> regions = LeagueRegionChecker.parse(
+			"# comment\n2570\tWILDERNESS\nbad\tVARLAMORE\n2571\tunknown\n2572\n\n");
+		assertEquals(Map.of(2570, LeagueRegion.WILDERNESS), regions);
 	}
 }

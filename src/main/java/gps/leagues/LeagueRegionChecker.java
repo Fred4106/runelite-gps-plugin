@@ -51,7 +51,8 @@ import gps.*;
 
     /**
      * Returns the underlying region-id-to-region map. Lazily initialised on
-     * first call. Visible to tests via {@link #reload(String)}.
+     * first call and never replaced, so concurrent route searches all read
+     * the same table.
      */
     private static Map<Integer, LeagueRegion> regions() {
         Map<Integer, LeagueRegion> snapshot = regionsById;
@@ -65,19 +66,6 @@ import gps.*;
             }
         }
         return snapshot;
-    }
-
-    /**
-     * Replaces the in-memory mapping with a parsed copy of the supplied
-     * TSV body. Intended for tests. Pass {@code null} to clear the cache so
-     * the next call re-loads from the resource file.
-     */
-    static synchronized void reload(String tsv) {
-        if (tsv == null) {
-            regionsById = null;
-            return;
-        }
-        regionsById = parse(tsv);
     }
 
     private static Map<Integer, LeagueRegion> loadFromResource() {
@@ -95,7 +83,7 @@ import gps.*;
         }
     }
 
-    private static Map<Integer, LeagueRegion> parse(String tsv) {
+    static Map<Integer, LeagueRegion> parse(String tsv) {
         Map<Integer, LeagueRegion> result = new HashMap<>();
         if (tsv == null || tsv.isEmpty()) return result;
         int lineNumber = 0;
