@@ -84,7 +84,7 @@ import net.runelite.client.config.*;
         return seconds;
     }
 
-    /** Effective sort key: reached routes first, then raw cost plus the priority adjustment. */
+    /** Effective sort key: reached routes first, then raw cost plus the priority adjustment, then fewer stops. */
     Comparator<RouteOption> effectiveOrder() {
         return Comparator.comparingInt((RouteOption r) -> r.isReached() ? 0 : 1)
             // At the helm, routes that STAY ON THE WATER outrank disembark-and-teleport chains
@@ -92,7 +92,8 @@ import net.runelite.client.config.*;
             // because the tick math favors teleports; a sailor mid-task wants the sea route
             // first, the land chains listed below). Sailing-section toggle, on by default.
             .thenComparingInt(r -> keepSailingFirst.getAsBoolean() && !r.isPureSail() ? 1 : 0)
-            .thenComparingInt(r -> r.getTotalCost() + MethodPriority.unitsFromSeconds(adjustmentSeconds(r)));
+            .thenComparingInt(r -> r.getTotalCost() + MethodPriority.unitsFromSeconds(adjustmentSeconds(r)))
+            .thenComparing(RouteOption.FEWER_STOPS);
     }
 
     /** A copy of the routes in effective order (stable). */

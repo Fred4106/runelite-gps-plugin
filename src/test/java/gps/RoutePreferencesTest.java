@@ -53,6 +53,28 @@ public class RoutePreferencesTest
 		return preferences;
 	}
 
+	/**
+	 * Routes of EQUAL effective cost are ordered by fewer bank stops, then fewer methods, then no
+	 * consumables: at the same ETA, the simpler trip that spends nothing comes first.
+	 */
+	@Test
+	public void equalCostRoutesPreferNoBankThenFewerMethodsThenNoConsumables()
+	{
+		TeleportMethod cloak = new TeleportMethod(TransportType.TELEPORTATION_ITEM, "Ardougne cloak", 1);
+		TeleportMethod tree = new TeleportMethod(TransportType.SPIRIT_TREE, "Tree", 2);
+		TeleportMethod tablet = new TeleportMethod(TransportType.TELEPORTATION_ITEM, "Varrock teleport tablet", 3, true);
+		RoutePreferences preferences = preferences(Map.of(), 0);
+
+		RouteOption viaBank = new RouteOption(List.of(), List.of(cloak), List.of(), List.of(),
+			300, 300, true, Set.of(cloak), List.of(), 0);
+		RouteOption twoMethods = route(300, cloak, tree);
+		RouteOption consumable = route(300, tablet);
+		RouteOption plain = route(300, cloak);
+		List<RouteOption> sorted = preferences.sorted(List.of(viaBank, twoMethods, consumable, plain));
+
+		assertEquals(List.of(plain, consumable, twoMethods, viaBank), sorted);
+	}
+
 	@Test
 	public void preferredMethodOutranksARawFasterRoute()
 	{

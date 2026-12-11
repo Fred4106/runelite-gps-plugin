@@ -151,6 +151,13 @@ import gps.pathfinder.*;
      */
     public boolean isViaBank() { return !bankMethods.isEmpty() || !bankTransports.isEmpty(); }
 
+    /**
+     * The tie-break between routes of equal effective cost: no bank stop first, then fewer methods,
+     * then no consumables, so at the same ETA the simpler trip that spends nothing leads.
+     */
+    static final Comparator<RouteOption> FEWER_STOPS = Comparator.comparing(RouteOption::isViaBank)
+        .thenComparingInt(r -> r.methods.size()).thenComparing(r -> r.methods.stream().anyMatch(TeleportMethod::isConsumable));
+
     /** Whether every method is a sailing leg: the route never leaves the water system. */
     public boolean isPureSail() {
         if (methods.isEmpty()) return false;
