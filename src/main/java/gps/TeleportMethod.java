@@ -80,6 +80,9 @@ import static gps.transport.TransportType.*;
             // Charters share the "Boats & ships" bucket with ships to the same towns — two bare
             // "Port Sarim" rows were indistinguishable, and searching "charter" found nothing.
             if (CHARTER_SHIP.equals(type)) return "Charter: " + displayInfo;
+            // Sailing rows read "{origin} \u2192 {destination}", an arrow the bundled fonts cannot
+            // draw; the directions still split the leg at it in the data label.
+            if (SAILING.equals(type)) return displayInfo.replace(" \u2192 ", " to ");
             return displayInfo;
         }
         int x = WorldPointUtil.unpackWorldX(destination);

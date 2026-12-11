@@ -25,6 +25,21 @@ public class TeleportMethodLabelTest
 			.build();
 	}
 
+	/**
+	 * Sailing rows carry "Sailing: {origin} \u2192 {destination}" in the data, and the directions
+	 * split the leg at that arrow. The bundled fonts have no glyph for U+2192, so the labels drawn
+	 * on route cards and tooltips name both ports with "to" instead.
+	 */
+	@Test
+	public void sailingLabelsNameBothPortsWithTo()
+	{
+		String data = "Sailing: Wintumber Island \u2192 Lledrith Island";
+		TeleportMethod method = new TeleportMethod(TransportType.SAILING, data, 2);
+		assertEquals("Sailing: Wintumber Island to Lledrith Island", method.label());
+		assertEquals("Sailing: Wintumber Island to Lledrith Island", method.routeLabel());
+		assertEquals("the data label stays the method's identity", data, method.getDisplayInfo());
+	}
+
 	@Test
 	public void mountedXericsNamesItsFurniture()
 	{

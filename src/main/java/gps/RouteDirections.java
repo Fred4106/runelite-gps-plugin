@@ -321,7 +321,7 @@ final class RouteDirections {
     /**
      * The instruction for a method step. Fairy rings get their own glyph and phrasing: the raw
      * data label is a spaced dial code ("A I Q", chained hops "A I R - D L R"), which reads
-     * better compacted the way players write them ("AIQ", "AIR → DLR"); named destinations
+     * better compacted the way players write them ("AIQ", "AIR > DLR"); named destinations
      * (ZANARIS) are shouted in the data and get title-cased. Everything else keeps "Use X".
      */
     static String methodText(TeleportMethod method) {
@@ -339,7 +339,7 @@ final class RouteDirections {
     private static String fairyRingLabel(String displayInfo) {
         var sb = new StringBuilder();
         for (var hop : displayInfo.split(" - ")) {
-            if (sb.length() > 0) sb.append(" → ");
+            if (sb.length() > 0) sb.append(" > ");
             String code = hop.replace(" ", "");
             if (code.length() > 3) code = code.charAt(0) + code.substring(1).toLowerCase(Locale.ROOT);
             sb.append(code);

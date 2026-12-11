@@ -20,7 +20,7 @@ public class RouteDirectionsTest
 	@Test
 	public void chainedFairyRingHopsBecomeAnArrowSequence()
 	{
-		Assert.assertEquals("🍄 Fairy ring to AIR → DLR → DJQ → AJS",
+		Assert.assertEquals("🍄 Fairy ring to AIR > DLR > DJQ > AJS",
 			fairy("A I R - D L R - D J Q - A J S"));
 	}
 
