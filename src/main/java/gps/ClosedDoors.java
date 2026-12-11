@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 
-import static gps.transport.parser.TsvParser.forEachResourceRow;
 import static gps.WorldPointUtil.dxdy;
 import static gps.WorldPointUtil.packWorldPoint;
 import static gps.WorldPointUtil.unpackWorldPlane;
