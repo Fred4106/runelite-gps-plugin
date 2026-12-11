@@ -32,18 +32,23 @@ public class SceneObjects {
     }
 
     public static Presence presence(Client client, int packedLocation, int objectId) {
+        // A scene still loading can lack its tiles, a floor or a column of one: a tile there is
+        // unknown, the same as one outside the scene.
+        WorldView view = client.getTopLevelWorldView();
+        Scene scene = view == null ? null : view.getScene();
+        Tile[][][] tiles = scene == null ? null : scene.getTiles();
+        if (tiles == null) return Presence.OUT_OF_SCENE;
         boolean inScene = false;
         PrimitiveIntList points = WorldPointUtil.toLocalInstance(client, packedLocation);
         for (int i = 0; i < points.size(); i++) {
             LocalPoint lp = WorldPointUtil.toLocalPoint(client, points.get(i));
             if (lp == null) continue;
             int plane = WorldPointUtil.unpackWorldPlane(points.get(i));
-            Tile[][][] tiles = client.getTopLevelWorldView().getScene().getTiles();
-            if (plane < 0 || plane >= tiles.length) continue;
+            if (plane < 0 || plane >= tiles.length || tiles[plane] == null) continue;
             int sceneX = lp.getSceneX();
             int sceneY = lp.getSceneY();
-            if (sceneX < 0 || sceneY < 0 || sceneX >= tiles[plane].length || sceneY >= tiles[plane][sceneX].length)
-                continue;
+            if (sceneX < 0 || sceneY < 0 || sceneX >= tiles[plane].length || tiles[plane][sceneX] == null
+                || sceneY >= tiles[plane][sceneX].length) continue;
             Tile tile = tiles[plane][sceneX][sceneY];
             if (tile == null) continue;
             inScene = true;
