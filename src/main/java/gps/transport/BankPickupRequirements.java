@@ -216,17 +216,10 @@ public final class BankPickupRequirements {
 
     /** As above with the charter fare discount ({@code coinPercent}) applied to coin requirements. */
     public static boolean transportSatisfiedBy(Transport transport, Map<Integer, Integer> playerHas, int coinPercent) {
-        if (transport.getItemRequirements() == null) return true;
-        for (var req : transport.getItemRequirements().getRequirements()) {
-            int qty = requiredQuantity(req, coinPercent);
-            // Quantity 0 bars the row while the player carries the item.
-            if (qty == 0 ? !hasAnyItem(playerHas, req.getItemIds(), 1) : hasAnyItem(playerHas, req.getItemIds(), qty)
-                || hasAnyItem(playerHas, req.getStaffIds(), 1) || hasAnyItem(playerHas, req.getOffhandIds(), 1)) {
-                continue;
-            }
-            return false;
-        }
-        return true;
+        // Satisfied when an empty bank has nothing left to supply: the same one-staff, one-offhand
+        // and quantity-0 rules as the pickup itself.
+        var pickups = computeBankPickups(transport, playerHas, Map.of(), Map.of(), coinPercent, new HashSet<>());
+        return pickups != null && pickups.isEmpty();
     }
 
     /**
@@ -257,11 +250,46 @@ public final class BankPickupRequirements {
         Map<Integer, Integer> bankPouchRunes,
         int coinPercent,
         Set<Integer> slots) {
+        if (transport.getItemRequirements() == null) return new LinkedHashMap<>();
+        var reqs = transport.getItemRequirements().getRequirements();
+        // A cast wields one staff and one offhand, whichever runes they stand in for: try each pair
+        // the player or the bank holds (or none) and keep the one needing the fewest items.
+        Map<Integer, Long> best = null;
+        Set<Integer> bestFound = null;
+        for (int staff : wieldable(reqs, ItemRequirement::getStaffIds, playerHas, bankHas))
+            for (int offhand : wieldable(reqs, ItemRequirement::getOffhandIds, playerHas, bankHas)) {
+                Set<Integer> found = new LinkedHashSet<>();
+                var pickups = computeBankPickups(reqs, playerHas, bankHas, bankPouchRunes, coinPercent, staff, offhand, found);
+                if (pickups != null && (best == null || pickups.size() < best.size())) {
+                    best = pickups;
+                    bestFound = found;
+                }
+            }
+        if (best != null) slots.addAll(bestFound);
+        return best;
+    }
+
+    /** -1 (none) and every staff or offhand id the requirements accept that the player or the bank holds. */
+    private static Set<Integer> wieldable(List<ItemRequirement> reqs, Function<ItemRequirement, int[]> ids,
+        Map<Integer, Integer> playerHas, Map<Integer, Integer> bankHas) {
+        Set<Integer> choices = new LinkedHashSet<>(List.of(-1));
+        for (var req : reqs)
+            if (ids.apply(req) != null) for (int id : ids.apply(req)) if (playerHas.containsKey(id) || bankHas.containsKey(id)) choices.add(id);
+        return choices;
+    }
+
+    private static boolean accepts(int[] ids, int id) {
+        if (ids != null) for (int candidate : ids) if (candidate == id) return true;
+        return false;
+    }
+
+    /** One alternative's pickups with the given staff and offhand (-1: none), or null when the bank cannot supply it. */
+    private static Map<Integer, Long> computeBankPickups(List<ItemRequirement> reqs, Map<Integer, Integer> playerHas,
+        Map<Integer, Integer> bankHas, Map<Integer, Integer> bankPouchRunes, int coinPercent, int staff, int offhand,
+        Set<Integer> found) {
         Map<Integer, Long> pickups = new LinkedHashMap<>();
-        Set<Integer> found = new LinkedHashSet<>();
         Set<Integer> addedPouches = new HashSet<>(); // tracks pouch IDs already added to pickups
-        if (transport.getItemRequirements() == null) return pickups;
-        for (var req : transport.getItemRequirements().getRequirements()) {
+        for (var req : reqs) {
             int qty = requiredQuantity(req, coinPercent);
             // A row barred while carrying the item (quantity 0) never asks the bank for it, and
             // carrying one is not something a withdrawal can fix.
@@ -270,8 +298,14 @@ public final class BankPickupRequirements {
                 continue;
             }
             // Already satisfied by player?
-            if (hasAnyItem(playerHas, req.getItemIds(), qty) || hasAnyItem(playerHas, req.getStaffIds(), 1)
-                || hasAnyItem(playerHas, req.getOffhandIds(), 1)) {
+            if (hasAnyItem(playerHas, req.getItemIds(), qty)) continue;
+            // The pair's staff or offhand stands in for this rune: carried already, or one bank slot.
+            int wielded = accepts(req.getStaffIds(), staff) ? staff : accepts(req.getOffhandIds(), offhand) ? offhand : -1;
+            if (wielded != -1) {
+                if (!playerHas.containsKey(wielded)) {
+                    pickups.put(wielded, 1L);
+                    found.add(wielded);
+                }
                 continue;
             }
             // Prefer bank rune pouch over individual runes. This avoids surfacing combination
@@ -300,15 +334,8 @@ public final class BankPickupRequirements {
                 found.add(foundId);
                 continue;
             }
-            foundId = findItemIdInBank(bankHas, req.getStaffIds(), 1);
-            if (foundId == -1) foundId = findItemIdInBank(bankHas, req.getOffhandIds(), 1);
-            if (foundId == -1) {
-                return null; // bank can't satisfy this requirement
-            }
-            pickups.merge(foundId, 1L, Long::sum);
-            found.add(foundId);
+            return null; // bank can't satisfy this requirement
         }
-        slots.addAll(found);
         return pickups;
     }
 

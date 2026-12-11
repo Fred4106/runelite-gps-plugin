@@ -23,8 +23,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * What a bank step tells the player to withdraw for a row's item requirements. A requirement of
- * quantity 0 means the row is barred while carrying the item: it is never something to withdraw.
+ * What a bank step tells the player to withdraw for a row's item requirements. A cast wields one
+ * staff and one offhand, whatever runes they stand in for, so the pickup picks them as a pair, as
+ * the pathfinder's own possession check does. A requirement of quantity 0 means the row is barred
+ * while carrying the item: it is never something to withdraw.
  */
 public class BankPickupChoiceTest
 {
@@ -44,6 +46,24 @@ public class BankPickupChoiceTest
 		PathfinderConfig config = new TestPathfinderConfig(client, Mockito.mock(ShortestPathConfig.class));
 		List<PathStep> path = List.of(new PathStep(BANK, false, 0), new PathStep(LANDING, true, 6));
 		return BankPickupRequirements.compute(client, bank, config, (a, b) -> Set.of(transport), Set.of(BANK), path, 0).phrases;
+	}
+
+	@Test
+	public void oneStaffAndOneOffhandArePickedAsAPair()
+	{
+		Transport spell = row("AIR_RUNE=1&WATER_RUNE=1");
+
+		assertEquals("two staves cannot both be wielded for one cast", List.of(),
+			pickup(spell, new Item(ItemID.STAFF_OF_AIR, 1), new Item(ItemID.STAFF_OF_WATER, 1)));
+		assertEquals("a staff for one element and a tome for the other",
+			List.of("1 Item " + ItemID.STAFF_OF_AIR + ", 1 Item " + ItemID.TOME_OF_WATER),
+			pickup(spell, new Item(ItemID.STAFF_OF_AIR, 1), new Item(ItemID.STAFF_OF_WATER, 1), new Item(ItemID.TOME_OF_WATER, 1)));
+		assertEquals("a combination staff covering both elements is one item",
+			List.of("1 Item " + ItemID.MIST_BATTLESTAFF), pickup(spell, new Item(ItemID.MIST_BATTLESTAFF, 1)));
+
+		assertFalse("carrying two staves does not cover one cast",
+			BankPickupRequirements.transportSatisfiedBy(spell, Map.of(ItemID.STAFF_OF_AIR, 1, ItemID.STAFF_OF_WATER, 1)));
+		assertTrue(BankPickupRequirements.transportSatisfiedBy(spell, Map.of(ItemID.MIST_BATTLESTAFF, 1)));
 	}
 
 	@Test
