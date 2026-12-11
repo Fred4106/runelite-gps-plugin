@@ -104,7 +104,9 @@ import lombok.Getter;
             case BIT_SET:
                 return (currentValue & value) > 0;
             case COOLDOWN_MINUTES:
-                return ((System.currentTimeMillis() / 60000) - currentValue) > value;
+                // The var holds the epoch minute of the last use; like RuneLite's own teleport
+                // timers, the cooldown is over once the full number of minutes has passed.
+                return ((System.currentTimeMillis() / 60000) - currentValue) >= value;
             default:
                 return false;
         }
