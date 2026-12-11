@@ -1195,7 +1195,7 @@ import static gps.transport.TransportType.*;
     }
 
     static void remapPohDestinations(Map<Integer, Set<Transport>> transports) {
-        int pohLanding = WorldPointUtil.packWorldPoint(1923, 5709, 0);
+        int pohLanding = PlayerOwnedHouse.LANDING;
         for (var transportSet : transports.values()) {
             for (var transport : transportSet) {
                 int destination = transport.getDestination();

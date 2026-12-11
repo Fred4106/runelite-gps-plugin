@@ -489,7 +489,7 @@ public class ShortestPathPlugin extends Plugin {
         if (localPlayer == null) return;
         pohDetection.onTick();
         if (!hasPathTargets()) return;
-        int currentLocation = fromLocalInstance(client, localPlayer);
+        int currentLocation = getPlayerLocation();
         if (trackJourneyAndArrival(localPlayer, currentLocation)) return;
         trackOffRoute(currentLocation);
     }
@@ -812,9 +812,17 @@ public class ShortestPathPlugin extends Plugin {
     /** Where the player was as of the last game tick — safe from ANY thread (see onGameTick). */
     public int getLastKnownPlayerLocation() { return lastKnownPlayerLocation; }
 
+    /**
+     * Where routing and route progress place the player. Inside a house the live tile is in the
+     * y 7040 template band, which no route contains, so the directions stalled on the step that
+     * entered the house; the house's graph tile (PlayerOwnedHouse.LANDING) is where every house
+     * route continues from. Decided by the loaded scene alone, so routing never depends on which
+     * route is displayed. Drawing keeps the real tile (fromLocalInstance).
+     */
     public int getPlayerLocation() {
         Player local = client.getLocalPlayer();
-        return local == null ? WorldPointUtil.UNDEFINED : fromLocalInstance(client, local);
+        if (local == null) return WorldPointUtil.UNDEFINED;
+        return PlayerOwnedHouse.isHouseScene(local.getWorldView()) ? PlayerOwnedHouse.LANDING : fromLocalInstance(client, local);
     }
 
     // --- Alternative-routes feature (driven by ShortestPathPanel) ---
@@ -1089,11 +1097,7 @@ public class ShortestPathPlugin extends Plugin {
      * matching what GPS itself uses for recalculation, falling back to the destination's recorded
      * start. Client thread.
      */
-    int altStart() {
-        Player localPlayer = client.getLocalPlayer();
-        if (localPlayer != null) return fromLocalInstance(client, localPlayer);
-        return destination.start();
-    }
+    int altStart() { return client.getLocalPlayer() != null ? getPlayerLocation() : destination.start(); }
 
     public boolean canLoadMoreRoutes() { return routes.canLoadMore(); }
 

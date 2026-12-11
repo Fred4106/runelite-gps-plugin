@@ -19,6 +19,11 @@ import static gps.transport.TransportType.*;
  * detection reads the client through.
  */
 public final class PlayerOwnedHouse {
+    /**
+     * The house's tile in the route graph: every transport into the house lands here and every
+     * house exit leaves from here (PathfinderConfig.remapPohDestinations, TransportAvailability).
+     */
+    public static final int LANDING = WorldPointUtil.packWorldPoint(1923, 5709, 0);
     // The POH model area (the transport data's y 5696 band) route tiles use. MIN_X is 1856 to
     // exclude the Daddy's Home miniquest area.
     private static final int MIN_X = 1856;
@@ -31,7 +36,9 @@ public final class PlayerOwnedHouse {
     // hotspot, one per house STYLE), and the same region set hardcoded by other POH-aware
     // plugins. Every style and house location resolves to these regions. Checking the wrong band
     // here is why presence detection failed repeatedly.
-    private static final Set<Integer> TEMPLATE_REGIONS = Set.of(7534, 7535, 7790, 7791, 8046, 8047, 8302, 8303);
+    // An int array, not a Set: isHouseScene now runs every frame for the route progress, and a
+    // Set lookup would box each region id.
+    private static final int[] TEMPLATE_REGIONS = {7534, 7535, 7790, 7791, 8046, 8047, 8302, 8303};
 
     /** Whether a world coordinate lies in the house model area. */
     public static boolean isInside(int x, int y) { return x >= MIN_X && x <= MAX_X && y >= MIN_Y && y <= MAX_Y; }
@@ -46,7 +53,7 @@ public final class PlayerOwnedHouse {
         int[] regions = worldView.getMapRegions();
         if (regions != null) {
             for (int region : regions) {
-                if (TEMPLATE_REGIONS.contains(region)) return true;
+                for (int template : TEMPLATE_REGIONS) if (template == region) return true;
             }
         }
         return false;

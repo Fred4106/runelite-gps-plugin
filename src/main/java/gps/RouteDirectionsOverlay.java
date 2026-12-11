@@ -597,7 +597,7 @@ public class RouteDirectionsOverlay extends OverlayPanel {
      * route time from it). No same-plane tile at all (e.g. an off-route dungeon detour) freezes the
      * estimate.
      */
-    private void updateProgress(RouteOption route, List<RouteDirections.Step> steps) {
+    void updateProgress(RouteOption route, List<RouteDirections.Step> steps) {
         List<PathStep> path = route.getPath();
         if (route != progressRoute) {
             progressRoute = route;
@@ -605,12 +605,12 @@ public class RouteDirectionsOverlay extends OverlayPanel {
             remainingTicksAt = buildRemainingTicks(route, steps);
             liveRemainingTicks = remainingTicksAt.length > 0 ? remainingTicksAt[0] : 0;
         }
-        Player player = client.getLocalPlayer();
-        if (player == null || remainingTicksAt.length != path.size()) return;
-        // Boat-aware: aboard, the raw local position is in the boat's sub-WorldView — the
-        // tracker froze the moment the player boarded. UNDEFINED transients (view swaps)
-        // simply skip this frame's update.
-        int playerPacked = WorldPointUtil.fromLocalInstance(client, player);
+        if (remainingTicksAt.length != path.size()) return;
+        // The routing location: boat-aware (aboard, the raw local position is in the boat's
+        // sub-WorldView, and the tracker froze the moment the player boarded) and house-aware
+        // (see ShortestPathPlugin.getPlayerLocation). UNDEFINED (no player, view swaps) simply
+        // skips this frame's update.
+        int playerPacked = plugin.getPlayerLocation();
         if (playerPacked == WorldPointUtil.UNDEFINED) return;
         int playerPlane = unpackWorldPlane(playerPacked);
 
