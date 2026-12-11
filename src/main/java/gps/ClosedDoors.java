@@ -107,18 +107,14 @@ import static gps.WorldPointUtil.unpackWorldY;
      * semantics: a diagonal step is gated when any of its component cardinal boundaries is.
      * Doors placed open in the map data are skipped here exactly as in {@link #doorAt}.
      */
-    public static Map<Integer, Integer> edgeMasks() {
-        return Registry.MASKS;
-    }
+    public static Map<Integer, Integer> edgeMasks() { return Registry.MASKS; }
 
     /**
      * The same masks keyed by primitive int: the search looks one up per expanded tile, and the
      * boxed map allocated an Integer per lookup (plan step N2). Mask values are small, so the
      * stored Integers are the cached ones and a hit allocates nothing.
      */
-    public static PrimitiveIntHashMap<Integer> edgeMaskIndex() {
-        return SearchIndex.MASKS;
-    }
+    public static PrimitiveIntHashMap<Integer> edgeMaskIndex() { return SearchIndex.MASKS; }
 
     private static Map<Integer, Integer> buildEdgeMasks(Map<Integer, List<Door>> byTile) {
         // Pass 1: cardinal bits, projected onto both tiles of each gated boundary.

@@ -35,8 +35,7 @@ public final class BalloonLogStorage {
     // storage is empty for that type.
     private static final Pattern NEEDED = Pattern.compile("You need 1 (?<type>.*) logs to make this trip\\.");
     private static final Pattern[] CHANGES = {STORED, LEFT, USED_LAST, NEEDED};
-    private static final Pattern CHECK = Pattern.compile(
-        "This crate currently contains (\\d+) logs, (\\d+) oak logs, (\\d+) willow logs, "
+    private static final Pattern CHECK = Pattern.compile("This crate currently contains (\\d+) logs, (\\d+) oak logs, (\\d+) willow logs, "
             + "(\\d+) yew logs and (\\d+) magic logs\\.");
 
     /**
