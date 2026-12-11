@@ -145,11 +145,14 @@ final class RouteSession {
         return inFlight && !currentTargets.isEmpty() && displayed(currentTargets) == null;
     }
 
-    /** Toggles the pick at {@code index} (clicking the shown route hides it). False when out of range. */
-    boolean select(int index) {
-        List<RouteOption> page = routes;
-        if (index < 0 || index >= page.size()) return false;
-        RouteOption route = page.get(index);
+    /**
+     * Toggles the pick of {@code route}, the one on the clicked card (clicking the shown route
+     * hides it). Matched by identity, not rank: the page re-sorts as routes stream in, so the
+     * card's rank can name another route by the time the click lands. False when the route is
+     * not on the current page (a newer generation replaced it).
+     */
+    boolean select(RouteOption route) {
+        if (!routes.contains(route)) return false;
         selected = selected == route ? null : route;
         return true;
     }

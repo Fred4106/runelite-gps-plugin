@@ -196,10 +196,10 @@ import net.runelite.api.*;
     }
 
     /** The panel's pick: toggles the shown route, re-arms the journey and republishes the path. */
-    void select(int index) {
+    void select(RouteOption route) {
         plugin.getClientThread().invoke(() -> {
             // Toggle: clicking the route that is already shown hides it (RouteSession.select).
-            if (session.select(index)) {
+            if (session.select(route)) {
                 // Picking a different path starts a new journey: time it from here, not from the
                 // original destination (re-arm; the timer restarts on the next movement).
                 plugin.armJourney();

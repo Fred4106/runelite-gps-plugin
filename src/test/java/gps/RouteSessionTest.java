@@ -68,12 +68,37 @@ public class RouteSessionTest
 		RouteOption a = route(100, SPELL);
 		RouteOption b = route(150, RING);
 		session.settle(List.of(a, b), false, 250, () -> 0);
-		assertTrue(session.select(1));
+		assertTrue(session.select(b));
 		assertSame(b, session.displayed(T1));
-		assertTrue("clicking the shown route hides it", session.select(1));
+		assertTrue("clicking the shown route hides it", session.select(b));
 		assertSame("the best route is the fallback", a, session.displayed(T1));
-		assertFalse("out of range", session.select(9));
+		assertFalse("an equal route that is not on the page", session.select(route(150, RING)));
 		assertFalse("nothing was left unshown", session.canLoadMore());
+	}
+
+	/**
+	 * The panel draws a card per route, but routes keep streaming in and the page re-ranks
+	 * before the click reaches the client thread: the click names the route on the card, so the
+	 * pick is that route wherever it now sits, never whatever took over the card's old rank.
+	 */
+	@Test
+	public void aClickSelectsTheClickedRouteAfterThePageReSorts()
+	{
+		RouteSession session = new RouteSession();
+		session.begin(1, T1);
+		RouteOption a = route(100, SPELL);
+		RouteOption b = route(150, RING);
+		session.stream(List.of(a, b));
+		// The panel drew b as the second card; the next streaming update ranks it first.
+		session.stream(List.of(b, a));
+		assertTrue(session.select(b));
+		assertSame("the route on the clicked card", b, session.selected());
+
+		// A card drawn for an earlier page (a new generation began since) selects nothing.
+		session.begin(1, T1);
+		session.stream(List.of(route(90, SPELL)));
+		assertFalse(session.select(a));
+		assertSame(b, session.selected());
 	}
 
 	@Test
@@ -84,7 +109,7 @@ public class RouteSessionTest
 		RouteOption a = route(100, SPELL);
 		RouteOption b = route(150, RING);
 		session.settle(List.of(a, b), false, 250, () -> 0);
-		session.select(1);
+		session.select(b);
 
 		session.begin(2, T1);
 		assertTrue(session.inFlight());
@@ -105,7 +130,7 @@ public class RouteSessionTest
 		RouteOption a = route(100, SPELL);
 		RouteOption b = route(300, RING);
 		session.settle(List.of(a, b), false, 250, () -> 0);
-		session.select(1);
+		session.select(b);
 
 		session.begin(1, T1);
 		RouteOption a2 = route(100, SPELL);
@@ -115,7 +140,7 @@ public class RouteSessionTest
 		assertSame(a2, session.displayed(T1));
 
 		// The same page, but the pick was under way (progress past the start): it is kept.
-		session.select(1);
+		session.select(b2);
 		session.begin(1, T1);
 		session.settle(List.of(a2, b2), false, 250, () -> 7);
 		assertSame(b2, session.selected());

@@ -332,10 +332,12 @@ final class RouteListView extends JPanel {
         card.setToolTipText(selected ? (index == 0 ? "Showing on map (the best route)" : "Showing on map, click to hide")
             : "Click to show this route on the map");
         card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        // A click anywhere on the card (its icon controls aside) shows that route on the map.
+        // A click anywhere on the card (its icon controls aside) shows that route on the map. It
+        // hands over the route itself: the list re-sorts while routes stream in, so the card's
+        // rank may name another route by the time the click is handled.
         addClickRecursively(card, new MouseAdapter() {
             @Override public void mouseClicked(MouseEvent e) {
-                plugin.selectRoute(index);
+                plugin.selectRoute(route);
             }
         });
         return card;

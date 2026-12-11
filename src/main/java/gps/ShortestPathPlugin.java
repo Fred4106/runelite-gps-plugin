@@ -1041,7 +1041,7 @@ public class ShortestPathPlugin extends Plugin {
         return tiles == null ? Set.of() : tiles;
     }
 
-    public void selectRoute(int index) { routes.select(index); }
+    public void selectRoute(RouteOption route) { routes.select(route); }
 
     // The exclusion API (see MethodExclusions). No recalculation on a change: exclusions apply on
     // the next "Refresh routes to target" (or any other recompute); the panel refreshes so the
