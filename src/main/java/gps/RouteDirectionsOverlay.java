@@ -495,12 +495,14 @@ public class RouteDirectionsOverlay extends OverlayPanel {
      * blur into their neighbours and break the list rhythm. With the panel sized to its content this
      * only kicks in past {@link #MAX_WIDTH}.
      */
-    private static String ellipsize(Graphics2D graphics, Font font, String text, int maxWidth) {
+    static String ellipsize(Graphics2D graphics, Font font, String text, int maxWidth) {
         FontMetrics metrics = graphics.getFontMetrics(font);
         if (metrics.stringWidth(text) <= maxWidth) return text;
+        // A custom font may lack the ellipsis glyph; cut by code point so the mushroom stays whole.
+        String suffix = font.canDisplay('\u2026') ? "\u2026" : "...";
         int end = text.length();
-        while (end > 1 && metrics.stringWidth(text.substring(0, end) + "…") > maxWidth) end--;
-        return text.substring(0, end) + "…";
+        while (end > 1 && metrics.stringWidth(text.substring(0, end) + suffix) > maxWidth) end = text.offsetByCodePoints(end, -1);
+        return text.substring(0, end) + suffix;
     }
 
     /**
