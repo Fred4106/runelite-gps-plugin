@@ -16,6 +16,7 @@ import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.MockitoJUnitRunner;
+import gps.PrimitiveIntList;
 import gps.ShortestPathConfig;
 import gps.TeleportMethod;
 import gps.WorldPointUtil;
@@ -129,5 +130,34 @@ public class WildernessEscapeTest
 		assertTrue("the cast must happen while still INSIDE the wilderness — at the earliest legal"
 				+ " band, not after walking all the way out",
 			WildernessChecker.isInWilderness(castTile));
+	}
+
+	/**
+	 * The search-wide wilderness level only ever falls: once any tile outside the wilderness has
+	 * settled (a lever landing in Ardougne, say) the search passes level 0 for every later tile.
+	 * A tile still deep in the wilderness must not open the hub of teleports that only work
+	 * outside it; it opens the hub for its own level, which is all the player could cast there.
+	 */
+	@Test
+	public void aDeepTileOpensOnlyItsOwnLevelsHubAfterTheSearchLeftTheWilderness()
+	{
+		PathfinderConfig cfg = new TestPathfinderConfig(client, config).copyForPlanning();
+		cfg.refresh();
+		CollisionMap map = cfg.getMap();
+		NodeGraph graph = new NodeGraph(64);
+		int node = graph.createStart(DEEP_WILDERNESS);
+
+		// Level 0 is what the search passes once a tile outside the wilderness has settled.
+		PrimitiveIntList neighbors = map.getNeighbors(node, new VisitedTiles(map), cfg, 0, false, graph);
+		AbstractNodeKind hub = null;
+		for (int i = 0; i < neighbors.size(); i++)
+		{
+			if (graph.isAbstract(neighbors.get(i)))
+			{
+				hub = graph.abstractKind(neighbors.get(i));
+			}
+		}
+		assertEquals("a level-30+ tile may only open the level-30+ teleport hub",
+			AbstractNodeKind.GLOBAL_TELEPORTS_OVER_30, hub);
 	}
 }

@@ -149,8 +149,15 @@ import static gps.WorldPointUtil.unpackWorldY;
         // wilderness/bank state expands them once. Water nodes may be barred from expanding
         // it entirely (abandonment forbidden: no casting from the helm; land nodes fine).
         AbstractNodeKind abstractKind = AbstractNodeKind.fromWildernessLevel(wildernessLevel);
-        if (!visited.getAbstract(abstractKind, bankVisited) && !config.teleportsBlockedAt(WorldPointUtil.packWorldPoint(x, y, z)))
-            neighbors.add(graph.createAbstract(abstractKind, node, bankVisited, 0));
+        if (!visited.getAbstract(abstractKind, bankVisited) && !config.teleportsBlockedAt(packedPosition)) {
+            // The search-wide level only falls, so it reads 0 once any tile outside the wilderness
+            // has settled, even for a tile still deep inside it. Such a tile opens the hub for its
+            // own level only: the teleports it forbids stay with the hub opened outside. At 31 the
+            // kind is already the strictest, so the tile's own level need not be looked up.
+            AbstractNodeKind own = wildernessLevel > 30 ? abstractKind
+                : AbstractNodeKind.fromWildernessLevel(WildernessChecker.level(packedPosition));
+            if (!visited.getAbstract(own, bankVisited)) neighbors.add(graph.createAbstract(own, node, bankVisited, 0));
+        }
 
         // Then add tiles which we can walk to, which go into the FIFO boundary queue.
         if (isBlocked(x, y, z)) {

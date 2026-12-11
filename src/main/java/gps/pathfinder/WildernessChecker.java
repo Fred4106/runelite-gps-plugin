@@ -36,6 +36,13 @@ public class WildernessChecker {
             || distanceToArea2D(packedPoint, WILDERNESS_UNDERGROUND) == 0;
     }
 
+    /** A tile's wilderness band as the search counts it: 31 at level 30+, 30 at 20+, 20 inside, else 0. */
+    static int level(int packedPoint) {
+        if (!isInWilderness(packedPoint)) return 0;
+        if (isInLevel30Wilderness(packedPoint)) return 31;
+        return isInLevel20Wilderness(packedPoint) ? 30 : 20;
+    }
+
     public static boolean isInWilderness(Set<Integer> packedPoints) {
         for (int packedPoint : packedPoints) {
             if (isInWilderness(packedPoint)) return true;
