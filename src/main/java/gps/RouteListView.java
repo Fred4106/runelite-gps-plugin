@@ -262,7 +262,7 @@ final class RouteListView extends JPanel {
         // order is always ETA plus chip, nothing hidden. Green = ranks as if faster, red = slower.
         int adjustment = plugin.routeAdjustmentSeconds(route);
         if (adjustment != 0) {
-            var priorityChip = new JLabel((adjustment > 0 ? "+" : "−") + Math.abs(adjustment) + "s");
+            var priorityChip = new JLabel((adjustment > 0 ? "+" : "-") + Math.abs(adjustment) + "s");
             priorityChip.setFont(FontManager.getRunescapeSmallFont());
             priorityChip.setBorder(new EmptyBorder(0, 4, 0, 0));
             priorityChip.setForeground(adjustment < 0 ? new Color(0x46C85A) : ColorScheme.PROGRESS_ERROR_COLOR);

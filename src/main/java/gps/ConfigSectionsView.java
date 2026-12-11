@@ -60,7 +60,7 @@ import static gps.PanelWidgets.wrappedLabel;
     static String biasChip(int preferenceSeconds) {
         if (preferenceSeconds == 0) return "neutral";
         int adjustment = -preferenceSeconds;
-        return (adjustment > 0 ? "+" : "−") + Math.abs(adjustment) + "s";
+        return (adjustment > 0 ? "+" : "-") + Math.abs(adjustment) + "s";
     }
 
     static Color biasColor(int seconds) {

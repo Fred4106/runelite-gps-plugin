@@ -23,7 +23,7 @@ public class MethodPriorityTest
 	@Test
 	public void chipTextIsSignedSeconds()
 	{
-		assertEquals("−10s", MethodPriority.PREFER_2.chipText());
+		assertEquals("-10s", MethodPriority.PREFER_2.chipText());
 		assertEquals("+5s", MethodPriority.AVOID_1.chipText());
 		assertEquals("", MethodPriority.NORMAL.chipText());
 	}
