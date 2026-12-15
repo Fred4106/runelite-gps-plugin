@@ -341,10 +341,10 @@ public class PohDetectionServiceTest
 	}
 
 	/**
-	 * Field test 2026-12-14: in a house whose passive scan had found an ornate box, a fairy ring, a
-	 * spirit tree, an obelisk and a nexus from their spawn events alone (the tile walk held none
-	 * of them), the button read only the tiles and wiped every one. Spawned furniture counts for
-	 * the button as it does for the passive scan.
+	 * The passive scan counts furniture known from its spawn event even when the tile walk does
+	 * not hold it. The link's scan reads a house the same way, so it cannot drop a piece the
+	 * passive scan keeps. (Whether a tiles-only read ever wiped a house in the field is not
+	 * proven: the 2026-12-14 test was in a public house and its log ends before the clicks.)
 	 */
 	@Test
 	public void scanMyHouseCountsFurnitureKnownOnlyFromItsSpawn()
