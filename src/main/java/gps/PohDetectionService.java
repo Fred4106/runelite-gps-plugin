@@ -110,6 +110,9 @@ import net.runelite.client.config.*;
         return found != null && found.nexus;
     }
 
+    /** A game object despawned (a piece removed in building mode): it is no longer evidence. */
+    void furnitureDespawned(int objectId) { spawned.remove(objectId); }
+
     /** A scene rebuild: the spawn evidence belonged to the old scene; the chunk-dump log re-arms. */
     void onSceneLoading() {
         spawned.clear();
@@ -149,15 +152,18 @@ import net.runelite.client.config.*;
      * removed from the house is unticked. Passive scans may only raise, because a scene can still
      * be loading; this may also lower, because the player clicks it while standing in a house that
      * has long finished loading, and the detected list is shown for them to check and click again.
-     * The tile walk alone counts: spawn evidence lingers for the scene after a piece is removed,
-     * so it is dropped here and the passive scan cannot raise that piece back. Mounted items are
-     * not scanned and stay the player's own settings. False (nothing done) outside a house.
+     * Spawn evidence counts as it does for the passive scan: in the field (2026-12-14) the tile
+     * walk held none of a house's furniture and a tiles-only button wiped all of it. A piece
+     * removed in building mode leaves that evidence when it despawns (furnitureDespawned).
+     * Mounted items are not scanned and stay the player's own settings. False (nothing done)
+     * outside a house.
      */
     boolean scanNow() {
         Scene current = scene.get();
         if (!current.isHouse()) return false;
-        spawned.clear();
-        PohScanner.Detected found = PohScanner.detect(current.objectIds(), portalNames.get().keySet());
+        Set<Integer> ids = new HashSet<>(current.objectIds());
+        ids.addAll(spawned);
+        PohScanner.Detected found = PohScanner.detect(ids, portalNames.get().keySet());
         scanned = true;
         detected = found;
         configManager.setRSProfileConfiguration(configGroup, CONFIG_KEY_POH_FURNITURE, PohScanner.encode(found));

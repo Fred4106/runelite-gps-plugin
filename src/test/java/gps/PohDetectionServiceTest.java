@@ -340,16 +340,37 @@ public class PohDetectionServiceTest
 		assertEquals("the routes and the panel refresh", 1, changes.get());
 	}
 
+	/**
+	 * Field test 2026-12-14: in a house whose passive scan had found an ornate box, a fairy ring, a
+	 * spirit tree, an obelisk and a nexus from their spawn events alone (the tile walk held none
+	 * of them), the button read only the tiles and wiped every one. Spawned furniture counts for
+	 * the button as it does for the passive scan.
+	 */
 	@Test
-	public void scanMyHouseReadsTheSceneAsItIsAndALaterPassiveScanKeepsItsResult()
+	public void scanMyHouseCountsFurnitureKnownOnlyFromItsSpawn()
 	{
-		// The obelisk spawned when the house loaded and was then removed in building mode: its
-		// spawn evidence lingers for the scene, but the button reads the scene as it is now, and
-		// the passive scan that follows must not raise the obelisk back from that evidence.
+		scene.house = true;
+		PohDetectionService service = service();
+		service.furnitureSpawned(ObjectID.POH_WILDERNESS_OBELISK);
+		service.furnitureSpawned(33408);
+		assertTrue(service.scanNow());
+		assertTrue(declarations.obelisk);
+		assertTrue(service.hasNexus());
+		assertEquals(List.of("Obelisk", "Portal nexus"), service.detectedNames());
+	}
+
+	/**
+	 * A piece removed in building mode despawns: it leaves the spawn evidence, so the button
+	 * unticks it and the passive scan that follows does not raise it back.
+	 */
+	@Test
+	public void scanMyHouseUnticksAPieceThatDespawned()
+	{
 		scene.house = true;
 		declarations.obelisk = true;
 		PohDetectionService service = service();
 		service.furnitureSpawned(ObjectID.POH_WILDERNESS_OBELISK);
+		service.furnitureDespawned(ObjectID.POH_WILDERNESS_OBELISK);
 		assertTrue(service.scanNow());
 		assertFalse(declarations.obelisk);
 		service.onTick();

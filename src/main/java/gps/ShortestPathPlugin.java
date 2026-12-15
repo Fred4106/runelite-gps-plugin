@@ -962,6 +962,10 @@ public class ShortestPathPlugin extends Plugin {
         pohDetection.furnitureSpawned(event.getGameObject().getId());
     }
 
+    @Subscribe public void onGameObjectDespawned(GameObjectDespawned event) {
+        pohDetection.furnitureDespawned(event.getGameObject().getId());
+    }
+
     /** Whether the player's house has been scanned this session (its furniture is known). */
     /**
      * Hands the house scan's portals to the live config (every planning copy inherits them); a
