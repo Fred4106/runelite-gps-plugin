@@ -166,11 +166,14 @@ import static gps.PanelWidgets.wrappedLabel;
         body.add(iconRow("mounted_glory", 18, toggle("usePohMountedItems", 0, pohOn)));
         // The mounts cannot be scene-detected (no stable object ids), so each is its own
         // assumption: pick exactly the ones built in your house.
-        boolean mountsOn = pohOn && plugin.getGpsConfig().usePohMountedItems();
-        body.add(toggle("pohMountGlory", 36, mountsOn));
-        body.add(toggle("pohMountXerics", 36, mountsOn));
-        body.add(toggle("pohMountDigsite", 36, mountsOn));
-        body.add(toggle("pohMountMythical", 36, mountsOn));
+        // Listed only while "Mounted items" is on: four ticked choices under a switch that is off
+        // read as active.
+        if (plugin.getGpsConfig().usePohMountedItems()) {
+            body.add(toggle("pohMountGlory", 36, pohOn));
+            body.add(toggle("pohMountXerics", 36, pohOn));
+            body.add(toggle("pohMountDigsite", 36, pohOn));
+            body.add(toggle("pohMountMythical", 36, pohOn));
+        }
         body.add(iconRow("fairy_ring", 18, toggle("usePohFairyRing", 0, pohOn)));
         body.add(iconRow("spirit_tree", 18, toggle("usePohSpiritTree", 0, pohOn)));
         body.add(iconRow("obelisk", 18, toggle("usePohObelisk", 0, pohOn)));

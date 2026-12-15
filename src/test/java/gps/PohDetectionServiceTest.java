@@ -78,6 +78,7 @@ public class PohDetectionServiceTest
 		boolean spiritTree;
 		boolean obelisk;
 		JewelleryBoxTier tier = JewelleryBoxTier.NONE;
+		Boolean portals;
 		final List<String> raised = new ArrayList<>();
 
 		@Override
@@ -122,6 +123,9 @@ public class PohDetectionServiceTest
 					break;
 				case "pohJewelleryBoxTier":
 					tier = (JewelleryBoxTier) value;
+					break;
+				case "useTeleportationPortalsPoh":
+					portals = (Boolean) value;
 					break;
 				default:
 					throw new IllegalArgumentException(key);
@@ -376,6 +380,41 @@ public class PohDetectionServiceTest
 		service.onTick();
 		assertFalse(declarations.obelisk);
 		assertTrue(service.detectedNames().isEmpty());
+	}
+
+	/**
+	 * Field test 2026-12-14: the panel said "Detected: ... Portal nexus" beside a "Teleport portals
+	 * and nexus" switch that was off, so nothing detected there was used. A scan that sees a portal
+	 * or a nexus turns the switch on, as it does for the other furniture; the link's scan turns it
+	 * off when the house has neither.
+	 */
+	@Test
+	public void aScanThatSeesAPortalOrNexusTurnsTheirSwitchOn()
+	{
+		scene.house = true;
+		scene.ids.add(33408);
+		PohDetectionService service = service();
+		service.onTick();
+		assertEquals(Boolean.TRUE, declarations.portals);
+
+		scene.ids.clear();
+		scene.ids.add(13616);
+		assertTrue(service.scanNow());
+		assertEquals("a chamber portal alone keeps it on", Boolean.TRUE, declarations.portals);
+
+		scene.ids.clear();
+		assertTrue(service.scanNow());
+		assertEquals("neither built: off", Boolean.FALSE, declarations.portals);
+	}
+
+	@Test
+	public void aPassiveScanWithoutPortalsLeavesTheirSwitchAlone()
+	{
+		scene.house = true;
+		scene.ids.add(ObjectID.POH_FAIRY_RING);
+		PohDetectionService service = service();
+		service.onTick();
+		assertEquals(null, declarations.portals);
 	}
 
 	@Test

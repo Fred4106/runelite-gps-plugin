@@ -171,6 +171,7 @@ import net.runelite.client.config.*;
         declarations.raise("usePohSpiritTree", found.spiritTree);
         declarations.raise("usePohObelisk", found.obelisk);
         declarations.raise("pohJewelleryBoxTier", found.jewelleryBox);
+        declarations.raise("useTeleportationPortalsPoh", found.nexus || !found.portals.isEmpty());
         if (onChanged != null) onChanged.run();
         return true;
     }
@@ -232,6 +233,9 @@ import net.runelite.client.config.*;
         if (found.obelisk && !declarations.obelisk()) declarations.raise("usePohObelisk", true);
         if (found.jewelleryBox.ordinal() > declarations.jewelleryBoxTier().ordinal())
             declarations.raise("pohJewelleryBoxTier", found.jewelleryBox);
+        // A portal or a nexus was seen: their switch goes on with them, or the panel would list
+        // them as detected beside a switch that keeps every one of them unused.
+        if (found.nexus || !found.portals.isEmpty()) declarations.raise("useTeleportationPortalsPoh", true);
         if (onChanged != null) onChanged.run();
     }
 }
