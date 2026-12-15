@@ -305,7 +305,7 @@ public class PohDetectionServiceTest
 	}
 
 	/**
-	 * The "Scan my house" button: one scan of the loaded house replaces the four furniture
+	 * The "Scan my house again" link: one scan of the loaded house replaces the four furniture
 	 * declarations, the portal set and the nexus with what it sees, so removed furniture is
 	 * unticked. This is the report that started PR 37: an obelisk removed from the house stayed
 	 * offered, because passive scans only ever raise.

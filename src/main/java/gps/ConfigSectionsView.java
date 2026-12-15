@@ -2,6 +2,7 @@ package gps;
 
 import java.awt.*;
 import java.awt.*;
+import java.awt.event.*;
 import java.awt.image.*;
 import java.util.List;
 import java.util.function.*;
@@ -127,18 +128,24 @@ import static gps.PanelWidgets.wrappedLabel;
         // Smart detection: while inside your house GPS auto-fills the furniture it can recognise.
         body.add(iconRow("house_portal", 18, toggle("pohSmartDetect", 0, true)));
         if (plugin.getGpsConfig().pohSmartDetect()) {
-            // Beside the detected list it rewrites, so the player can check what it saw.
-            JButton scan = PanelWidgets.subtleButton(new JButton("Scan my house"));
-            scan.setToolTipText("<html><body style='width:220px'>Stand in your own house and click this. GPS looks at the house once and sets the fairy ring, "
-                + "spirit tree, obelisk, jewellery box and portals to what is built there, so furniture you removed is turned off. "
-                + "Mounted items keep your own settings.</body></html>");
-            scan.addActionListener(e -> plugin.scanHouse());
-            body.add(iconRow("house_portal", 18, scan));
             List<String> detected = plugin.getDetectedPohFurniture();
             if (!plugin.isPohScanned()) body.add(warningBanner("Enter your house once to auto-detect its furniture."));
-            else if (detected.isEmpty())
-                body.add(note("No auto-detectable furniture found in your house.", ColorScheme.MEDIUM_GRAY_COLOR));
-            else body.add(note("Detected: " + String.join(", ", detected), ColorScheme.LIGHT_GRAY_COLOR));
+            else {
+                body.add(detected.isEmpty() ? note("No auto-detectable furniture found in your house.", ColorScheme.MEDIUM_GRAY_COLOR)
+                    : note("Detected: " + String.join(", ", detected), ColorScheme.LIGHT_GRAY_COLOR));
+                // Auto-detect only ever adds furniture; this link is the way to drop a removed piece.
+                JLabel rescan = note("Removed something? <u>Scan my house again</u>", ColorScheme.BRAND_ORANGE);
+                rescan.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                rescan.setToolTipText("<html><body style='width:220px'>Auto-detect only adds furniture it sees. Stand in your own house "
+                    + "and click this to set the fairy ring, spirit tree, obelisk, jewellery box and portals to exactly what is built "
+                    + "there now, so furniture you removed is turned off. Mounted items keep your own settings.</body></html>");
+                rescan.addMouseListener(new MouseAdapter() {
+                    @Override public void mouseClicked(MouseEvent e) {
+                        plugin.scanHouse();
+                    }
+                });
+                body.add(rescan);
+            }
         }
 
         ConfigItem tier = item("pohJewelleryBoxTier");

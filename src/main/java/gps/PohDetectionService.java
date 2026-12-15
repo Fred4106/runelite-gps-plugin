@@ -37,7 +37,7 @@ import net.runelite.client.config.*;
 
     /**
      * The house declarations a scan writes through {@code raise}: a passive scan only ever raises
-     * them (a feature on, a higher jewellery tier), never lowers; the "Scan my house" button
+     * them (a feature on, a higher jewellery tier), never lowers; the "Scan my house again" link
      * ({@link #scanNow}) sets each to what it saw.
      */
     interface Declarations {
@@ -147,7 +147,7 @@ import net.runelite.client.config.*;
     }
 
     /**
-     * The House section's "Scan my house" button: ONE scan of the loaded house that REPLACES the
+     * The House section's "Scan my house again" link: ONE scan of the loaded house that REPLACES the
      * four furniture declarations, the portal set and the nexus with what it saw, so furniture
      * removed from the house is unticked. Passive scans may only raise, because a scene can still
      * be loading; this may also lower, because the player clicks it while standing in a house that
