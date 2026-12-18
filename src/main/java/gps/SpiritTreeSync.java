@@ -27,7 +27,7 @@ import net.runelite.client.config.*;
     private static final Pattern LABEL_MENU_NEW = Pattern.compile("<col=ffffff>(.+)</col>: (<col=5f5f5f>)?(.+)");
     // Tree Gnome Village is always the first row and always available; a cheap length check
     // before the regex. "<col=735a28>1</col>: Tree Gnome Village" and its new-menu twin are 39.
-    private static final int FIRST_ROW_LENGTH = 39;
+    static final int FIRST_ROW_LENGTH = 39;
 
     private final Client client;
     private final ClientThread clientThread;

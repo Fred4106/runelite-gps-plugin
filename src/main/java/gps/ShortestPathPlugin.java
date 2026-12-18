@@ -60,7 +60,7 @@ public class ShortestPathPlugin extends Plugin {
     @Inject private RouteDirectionsOverlay routeDirectionsOverlay;
     // The next item step's highlight on the inventory, equipment and bank widgets.
     private RouteItemOverlay routeItemOverlay;
-    private SpellbookOverlay spellbookOverlay;
+    private RouteWidgetOverlay routeWidgetOverlay;
     private RouteItemCue itemCue;
     private int itemCueTick = -1;
     private Set<Integer> pickupIds = Set.of();
@@ -137,10 +137,9 @@ public class ShortestPathPlugin extends Plugin {
     private final NearestBankHotkeys nearestBankHotkeys = new NearestBankHotkeys(
         () -> config.nearestBankHotkey(), () -> goToNearestBank(false),
         () -> config.nearestBankAndBackHotkey(), () -> goToNearestBank(true));
-    // The planted spirit trees (see SpiritTreeSync) and the fairy-ring log helper (see
-    // FairyRingHighlighter); constructed at startup with the pathfinder config.
+    // The planted spirit trees (see SpiritTreeSync); constructed at startup with the pathfinder config.
+    // The fairy-ring log's route code is framed by RouteWidgetOverlay.
     private SpiritTreeSync spiritTrees;
-    private FairyRingHighlighter fairyRingLog;
 
     @Provides public ShortestPathConfig provideConfig(ConfigManager configManager) {
         return configManager.getConfig(ShortestPathConfig.class);
@@ -180,7 +179,6 @@ public class ShortestPathPlugin extends Plugin {
                 recomputeAlternatives();
             }
         });
-        fairyRingLog = new FairyRingHighlighter(client, this::getDisplayPath, this::transportsForEdge);
         if (GameState.LOGGED_IN.equals(client.getGameState())) clientThread.invokeLater(pathfinderConfig::refresh);
 
         overlayManager.add(pathOverlay);
@@ -190,8 +188,8 @@ public class ShortestPathPlugin extends Plugin {
         overlayManager.add(routeDirectionsOverlay);
         routeItemOverlay = new RouteItemOverlay(this);
         overlayManager.add(routeItemOverlay);
-        spellbookOverlay = new SpellbookOverlay(client, this);
-        overlayManager.add(spellbookOverlay);
+        routeWidgetOverlay = new RouteWidgetOverlay(client, this);
+        overlayManager.add(routeWidgetOverlay);
 
         exclusions.load();
         preferences.load();
@@ -230,7 +228,7 @@ public class ShortestPathPlugin extends Plugin {
         overlayManager.remove(pathMapTooltipOverlay);
         overlayManager.remove(routeDirectionsOverlay);
         overlayManager.remove(routeItemOverlay);
-        overlayManager.remove(spellbookOverlay);
+        overlayManager.remove(routeWidgetOverlay);
 
         if (sidebar != null) {
             sidebar.remove();
@@ -575,12 +573,10 @@ public class ShortestPathPlugin extends Plugin {
     }
 
     @Subscribe public void onWidgetLoaded(WidgetLoaded event) {
-        fairyRingLog.widgetLoaded(event.getGroupId(), hasPathTargets());
         spiritTrees.widgetLoaded(event.getGroupId());
     }
 
     @Subscribe public void onWidgetClosed(WidgetClosed event) {
-        fairyRingLog.widgetClosed(event.getGroupId());
         // Bank closed: one regeneration per bank session, so items withdrawn or deposited are
         // reflected in the method availability (and the catalog counts) — recomputing on every
         // in-bank container change would run a generation per deposit. NOT during a round trip:
@@ -632,10 +628,6 @@ public class ShortestPathPlugin extends Plugin {
         boatBannerService.restore();
         // The panel's sections label their sync state — reflect what was just restored.
         if (altPanel != null) SwingUtilities.invokeLater(altPanel::refreshConfigSections);
-    }
-
-    @Subscribe public void onPostClientTick(PostClientTick event) {
-        fairyRingLog.onPostClientTick(hasPathTargets());
     }
 
     /**

@@ -169,6 +169,21 @@ import gps.pathfinder.*;
 
     public boolean isWalkOnly() { return methods.isEmpty(); }
 
+    /**
+     * The method picked next in a travel menu from {@code progress}: null on a round trip's outward leg when it
+     * is on the way back, and while a method whose item is withdrawn at the bank is still ahead of the bank.
+     */
+    TeleportMethod nextMenuMethod(int progress) {
+        for (int i = 0; i < methodEdgeIndexes.size(); i++) {
+            int edge = methodEdgeIndexes.get(i);
+            if (edge <= progress) continue;
+            if (turnaroundIndex > progress && edge > turnaroundIndex) return null;
+            TeleportMethod method = methods.get(i);
+            return bankMethods.contains(method) && progress < RouteItemCue.bankStep(this) ? null : method;
+        }
+        return null;
+    }
+
     /** The method whose edge arrives at path index {@code arriveIndex}, or null when that edge is walking. */
     public TeleportMethod methodArrivingAt(int arriveIndex) {
         for (int m = 0; m < methodEdgeIndexes.size() && m < methods.size(); m++) {
