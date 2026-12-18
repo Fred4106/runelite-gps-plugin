@@ -1252,6 +1252,21 @@ public class PathfinderTest
 		testTransportLength(2, TransportType.WILDERNESS_OBELISK);
 	}
 
+	// Without the hard Wilderness diary reward an obelisk lands on a random obelisk, so the
+	// route cannot promise the chosen one (wiki: Wilderness Obelisk).
+	@Test
+	public void testWildernessObeliskNeedsTheHardDiaryRewardToChooseADestination()
+	{
+		int level13 = WorldPointUtil.packWorldPoint(3156, 3620, 0);
+		int level50 = WorldPointUtil.packWorldPoint(3307, 3916, 0);
+
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(VarbitID.WILDERNESS_HARD_REWARD, 0));
+		assertTrue("no obelisk route without the hard diary reward", calculatePathLength(level13, level50) > 2);
+
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(VarbitID.WILDERNESS_HARD_REWARD, 1));
+		assertEquals(2, calculatePathLength(level13, level50));
+	}
+
 	@Test
 	public void testVarrockPalaceTrellisUsableWithGardenOfTranquillity()
 	{

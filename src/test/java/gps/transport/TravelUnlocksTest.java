@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.runelite.api.Skill;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.VarPlayerID;
 import org.junit.Test;
@@ -24,6 +25,22 @@ public class TravelUnlocksTest
 			.filter(t -> t.getDestination() == destination)
 			.filter(t -> t.getType() == TransportType.TELEPORTATION_ITEM || t.getType() == TransportType.TELEPORTATION_BOX)
 			.collect(Collectors.toList());
+	}
+
+	@Test
+	public void houseObeliskNeedsTheDiaryRewardNotTheBuildLevel()
+	{
+		int origin = WorldPointUtil.packWorldPoint(1888, 5717, 0);
+		Set<Transport> exits = TransportLoader.loadAllFromResources().get(origin).stream()
+			.filter(t -> t.getType() == TransportType.WILDERNESS_OBELISK).collect(Collectors.toSet());
+		assertEquals(6, exits.size());
+		for (Transport exit : exits)
+		{
+			assertFalse(exit.getVarbits().stream().allMatch(r -> r.checkWith(id -> 0)));
+			assertTrue(exit.getVarbits().stream().allMatch(r -> r.check(Map.of(VarbitID.WILDERNESS_HARD_REWARD, 1))));
+			assertEquals("80 Construction builds the obelisk, using it needs no level",
+				0, exit.getSkillLevels()[Skill.CONSTRUCTION.ordinal()]);
+		}
 	}
 
 	@Test
