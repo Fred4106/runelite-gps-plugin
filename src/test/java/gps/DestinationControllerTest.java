@@ -185,6 +185,53 @@ public class DestinationControllerTest
 		assertEquals("a new round trip starts from where the player is now", elsewhere, destination.returnTile());
 	}
 
+	/**
+	 * Opening the bank during a round trip means the way out is done: from then on every
+	 * regeneration (an off-route recalculation, a refresh) plans one-way home instead of sending
+	 * the player to a bank again. Before the bank opens it stays a round trip to the same home.
+	 */
+	@Test
+	public void aRoundTripGoesOneWayHomeOnceTheBankOpens()
+	{
+		destination.setNearestCategory(Set.of(BANK), "nearest bank (and back)", true);
+		int onTheWay = WorldPointUtil.packWorldPoint(3190, 3300, 0);
+		when(plugin.getPlayerLocation()).thenReturn(onTheWay);
+		when(plugin.altStart()).thenReturn(onTheWay);
+		destination.recalculateFrom(onTheWay, Set.of(BANK));
+		verify(service).generate(eq(onTheWay), eq(Set.of(BANK)), any(), any(), anyInt(), anyInt(), eq(HERE), any());
+
+		when(plugin.getPlayerLocation()).thenReturn(BANK);
+		when(plugin.altStart()).thenReturn(BANK);
+		destination.bankOpened();
+		assertFalse(destination.isRoundTrip());
+		assertEquals(Set.of(HERE), destination.targets());
+		assertEquals("the pin sits on home", HERE, marker.pinnedTile());
+		assertEquals("nearest bank (and back)", destination.source());
+		routes.recompute();
+		verify(service).generate(eq(BANK), eq(Set.of(HERE)), any(), any(), anyInt(), anyInt(), eq(WorldPointUtil.UNDEFINED), any());
+
+		destination.bankOpened();
+		assertEquals("a second bank opening changes nothing", Set.of(HERE), destination.targets());
+		destination.setNearestCategory(Set.of(BANK), "nearest bank (and back)", true);
+		assertTrue("a new destination is a round trip again", destination.isRoundTrip());
+		assertEquals(BANK, destination.returnTile());
+	}
+
+	/** The way home of a bank trip still resumes the destination the trip replaced on arrival. */
+	@Test
+	public void aBankRoundTripStillResumesAfterTheWayHome()
+	{
+		when(plugin.getEngineBankTiles()).thenReturn(Set.of(BANK));
+		when(plugin.getClient()).thenReturn(client);
+		destination.pin(THERE);
+		destination.goToNearest(nearest("bank_round_trip"));
+		destination.bankOpened();
+		assertEquals(Set.of(HERE), destination.targets());
+
+		destination.arrived();
+		assertEquals(Set.of(THERE), destination.targets());
+	}
+
 	@Test
 	public void findClosestAppendsTheCategoryToTheCurrentTargets()
 	{

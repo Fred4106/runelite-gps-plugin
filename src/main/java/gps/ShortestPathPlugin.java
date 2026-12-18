@@ -570,6 +570,8 @@ public class ShortestPathPlugin extends Plugin {
             if (destination.isRoundTrip()) routes.refreshPanel(session.inFlight());
             else recomputeAlternatives();
         }
+        // A round trip's halfway point: from here every generation plans one-way home.
+        destination.bankOpened();
     }
 
     @Subscribe public void onWidgetLoaded(WidgetLoaded event) {

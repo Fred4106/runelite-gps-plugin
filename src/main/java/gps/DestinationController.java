@@ -95,6 +95,21 @@ import net.runelite.api.*;
         plugin.getClient().addChatMessage(ChatMessageType.GAMEMESSAGE, "", "GPS: bank reached, resuming your previous route.", null);
     }
 
+    /**
+     * The bank opened: during a round trip the way out is done, so the destination becomes home,
+     * one-way, and no later regeneration sends the player to a bank again. The label, the bank
+     * trip's resume and the journey clock carry on. Client thread.
+     */
+    void bankOpened() {
+        if (!roundTrip) return;
+        roundTrip = false;
+        Set<Integer> ring = walkable(home);
+        marker.pinNextAt(home);
+        marker.place(ring);
+        offRoute.reset(plugin.getPlayerLocation());
+        set(plugin.getPlayerLocation(), ring, false);
+    }
+
     /** Another plugin's new destination replaces a bank trip like any other change. */
     void forgetBankTrip() { bankTrip.cancel(); }
 
