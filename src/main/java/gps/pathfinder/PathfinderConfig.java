@@ -615,6 +615,9 @@ import static gps.transport.TransportType.*;
      */
     public boolean bankAccessible(int packedPosition) { return accessibleBankIndex.get(packedPosition) != null; }
 
+    /** A curated bank tile this character cannot use now (nearest bank skips it); tiles outside bank.tsv are not judged. */
+    public boolean bankUnusable(int tile) { return bankRequirements.containsKey(tile) && !bankAccessible(tile); }
+
     public void refresh() {
         // The house scan lands on the live config, restored at login or rescanned, after the
         // route service's planning copy was made at startup: each refresh takes the current one.
@@ -726,7 +729,7 @@ import static gps.transport.TransportType.*;
         Set<Integer> acc = new HashSet<>(bankLocs.size());
         for (var p : bankLocs) {
             DestinationRequirements req = bankRequirements.getOrDefault(p, DestinationRequirements.EMPTY);
-            if (satisfiesBankDestinationRequirements(req)) acc.add(p);
+            if (satisfiesBankDestinationRequirements(p, req)) acc.add(p);
         }
         accessibleBankTiles = Collections.unmodifiableSet(acc);
         accessibleBankIndex = indexOf(accessibleBankTiles);
@@ -741,7 +744,7 @@ import static gps.transport.TransportType.*;
     /**
      * Quest/skill/var gates for bank tiles (not used for transport overlays).
      */
-    private boolean satisfiesBankDestinationRequirements(DestinationRequirements dr) {
+    private boolean satisfiesBankDestinationRequirements(int tile, DestinationRequirements dr) {
         if (dr == null || dr.isEmpty()) return true;
         int[] requiredLevels = dr.getSkillLevels();
         for (int i = 0; i < boostedSkillLevelsAndMore.length; i++) {
@@ -753,6 +756,13 @@ import static gps.transport.TransportType.*;
         }
         for (var req : dr.getVarbits()) {
             if (!req.checkWith(client::getVarbitValue)) return false;
+            // Lunar Isle booths (OSRS Wiki, Seal of Passage and Lunar Isle bank): the bankers serve a character
+            // carrying the seal, worn or in the inventory; a banked seal does not count. A completed elite
+            // Fremennik diary waives it (Seal of Passage, Lunar Isle: "completed", so 4494, as the Sirsal Banker
+            // rows), and after Dream Mentor 'Birds-Eye' Jack, the east booth, banks without it (Dream Mentor).
+            if (req.getId() == VarbitID.LUNAR_QUEST_MAIN && client.getVarbitValue(VarbitID.FREMENNIK_DIARY_ELITE_COMPLETE) == 0
+                && !itemSnapshot(true, true, false, false, false).containsKey(ItemID.LUNAR_SEAL_OF_PASSAGE)
+                && !(tile == WorldPointUtil.packWorldPoint(2099, 3919, 0) && QuestState.FINISHED.equals(getQuestState(Quest.DREAM_MENTOR)))) return false;
         }
         for (var req : dr.getVarPlayers()) {
             if (!req.checkWith(client::getVarpValue)) return false;
@@ -888,8 +898,11 @@ import static gps.transport.TransportType.*;
 
             if (!useTransport(transport)) continue;
 
-            boolean usableWithoutBank = bypassItemPossession || hasRequiredItems(transport, true, true, false, true);
-            boolean usableWithBank = bypassItemPossession || hasRequiredItems(transport, true, true, includeBankPath, true);
+            // A "must not carry" row (the Sirsal Banker's ejection needs no seal) asks what is carried: a banked
+            // copy stays in the bank, and "All" cannot assume a carried one away.
+            boolean absent = transport.getItemRequirements() != null && transport.getItemRequirements().requiresAbsentItem();
+            boolean usableWithoutBank = bypassItemPossession && !absent || hasRequiredItems(transport, true, true, false, true);
+            boolean usableWithBank = absent ? usableWithoutBank : bypassItemPossession || hasRequiredItems(transport, true, true, includeBankPath, true);
             // Commutative mix of (row index, resolved destination) per admitted row and bank state.
             long rowKey = ((long) index << 32) ^ (transport.getDestination() & 0xffffffffL);
             if (usableWithoutBank) {

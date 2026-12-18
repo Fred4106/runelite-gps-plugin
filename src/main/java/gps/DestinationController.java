@@ -56,6 +56,9 @@ import net.runelite.api.*;
     /** The tile a round trip comes back to; UNDEFINED for a one-way destination. */
     int returnTile() { return roundTrip ? home : WorldPointUtil.UNDEFINED; }
 
+    /** Set by a bank pick (nearest bank, the bank map icon) for the setTargets call that follows it. */
+    private boolean bankPick;
+
     /** "Set GPS Target" from the map menu: the pick is attributed to the map pin. Client thread. */
     void pin(int packed) {
         source = "map pin";
@@ -65,6 +68,7 @@ import net.runelite.api.*;
     /** "Find closest" from a world-map icon: every destination of that kind, the nearest wins. */
     void findClosest(String destinationType) {
         source = "map pin";
+        bankPick = "bank".equals(destinationType);
         setTargets(plugin.getPathfinderConfig().getDestinations(destinationType), true);
     }
 
@@ -179,6 +183,7 @@ import net.runelite.api.*;
             // Read before the destination changes: setting it forgets any trip under way.
             BankDetour.Route replaced = bankTrip.replacing(BankDetour.Route.of(targets, source, roundTrip, marker.pinnedTile()));
             source = label;
+            bankPick = true;
             setTargets(new HashSet<>(tiles), false);
             // After setTargets: it resets the round-trip flag and forgets the trip.
             roundTrip = trip;
@@ -193,13 +198,18 @@ import net.runelite.api.*;
      * computation happens in the generation, auto-triggered on the next tick by the target-set
      * change. Hops to the client thread.
      */
-    void set(int newStart, Set<Integer> ends, boolean canReviveFiltered) {
+    void set(int newStart, Set<Integer> ends, boolean canReviveFiltered) { set(newStart, ends, canReviveFiltered, Set.of()); }
+
+    /** As above; {@code banks} are a bank pick's tiles, dropped once the refresh shows this character cannot use them. */
+    private void set(int newStart, Set<Integer> ends, boolean canReviveFiltered, Set<Integer> banks) {
         plugin.getClientThread().invokeLater(() -> {
             PathfinderConfig pathfinderConfig = plugin.getPathfinderConfig();
             // The panel's method catalog is the single customization surface: methods the user has
             // excluded there are also excluded here.
             pathfinderConfig.setExcludedMethods(plugin.getUserExclusions());
             pathfinderConfig.refresh();
+            // Guarded: other callers may pass an immutable set.
+            if (!banks.isEmpty()) ends.removeIf(tile -> banks.contains(tile) && pathfinderConfig.bankUnusable(tile));
             pathfinderConfig.filterLocations(ends, canReviveFiltered);
             if (ends.isEmpty()) setTarget(WorldPointUtil.UNDEFINED, false);
             else {
@@ -248,6 +258,8 @@ import net.runelite.api.*;
     private void setTargets(Set<Integer> newTargets, boolean append) {
         // Any change of destination forgets a bank trip's saved route; a bank trip re-arms after.
         bankTrip.cancel();
+        boolean vetBanks = bankPick;
+        bankPick = false;
         // Ordinary destinations are one-way; the round-trip entry point re-sets this after.
         roundTrip = false;
         // A fresh destination starts at the default cost band; "show more" widens it from there
@@ -269,11 +281,16 @@ import net.runelite.api.*;
         marker.place(newTargets);
         offRoute.reset(here);
         Set<Integer> destinations = new HashSet<>(newTargets);
-        if (append) destinations.addAll(targets);
+        // A bank pick's own tiles are vetted in set(); targets it is appended to (a pin) are not.
+        Set<Integer> banks = new HashSet<>(vetBanks ? newTargets : Set.of());
+        if (append) {
+            banks.removeAll(targets);
+            destinations.addAll(targets);
+        }
         // Arm the journey timer: it starts counting from the player's first movement.
         journey.arm();
         // The routes themselves come from the tick-level auto-compute (keyed on the target-set
         // change) or the panel's "Find routes" button.
-        set(here, destinations, append);
+        set(here, destinations, append, banks);
     }
 }

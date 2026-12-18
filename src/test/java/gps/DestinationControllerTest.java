@@ -241,6 +241,33 @@ public class DestinationControllerTest
 		assertEquals(Set.of(THERE, BANK), destination.targets());
 	}
 
+	/** Nearest bank and the bank map icon skip the booths this character cannot use, judged after the refresh; a pin is kept. */
+	@Test
+	public void bankPicksDropTheBoothsTheCharacterCannotUseAfterRefreshing()
+	{
+		int jack = WorldPointUtil.packWorldPoint(2099, 3919, 0);
+		int sirsal = WorldPointUtil.packWorldPoint(2097, 3919, 0);
+		boolean[] refreshed = {false};
+		lenient().doAnswer(i -> refreshed[0] = true).when(pathfinderConfig).refresh();
+		lenient().when(pathfinderConfig.bankUnusable(sirsal)).thenAnswer(i -> refreshed[0]);
+		when(pathfinderConfig.getDestinations("bank")).thenReturn(Set.of(jack, sirsal));
+		when(plugin.getEngineBankTiles()).thenReturn(Set.of(jack, sirsal));
+		destination.findClosest("bank");
+		assertEquals(Set.of(jack), destination.targets());
+		for (String id : new String[]{"bank", "bank_round_trip"})
+		{
+			destination.goToNearest(nearest(id));
+			assertTrue(id, destination.targets().contains(jack));
+			assertFalse(id, destination.targets().contains(sirsal));
+		}
+
+		destination.pin(sirsal);
+		destination.findClosest("bank");
+		assertTrue("a bank pick appended to a pin keeps the pin", destination.targets().contains(sirsal));
+		destination.pin(sirsal);
+		assertEquals("a pin is never vetted", Set.of(sirsal), destination.targets());
+	}
+
 	@Test
 	public void aRecalculationMovesTheStartDropsThePickAndRegenerates()
 	{

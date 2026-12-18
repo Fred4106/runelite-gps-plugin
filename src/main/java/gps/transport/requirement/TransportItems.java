@@ -28,6 +28,13 @@ import lombok.Getter;
         this.requirements = Collections.unmodifiableList(reqs);
     }
 
+    /** A single item that must not be carried; rune, staff and offhand groups follow other rules. */
+    public boolean requiresAbsentItem() {
+        if (requirements.size() != 1) return false;
+        ItemRequirement req = requirements.get(0);
+        return req.getQuantity() == 0 && req.getItemIds() != null && req.getItemIds().length == 1 && req.getStaffIds() == null && req.getOffhandIds() == null;
+    }
+
     /**
      * Merges two TransportItems, combining all requirements from both.
      * If either is null, returns the other.

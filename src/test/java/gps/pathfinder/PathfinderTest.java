@@ -1723,9 +1723,58 @@ public class PathfinderTest
 		assertFalse("Lunar Isle has not been reached", lunarInteraction(orbNorth, 30160));
 	}
 
+	/** A seal left in the bank stays there: the banker still ejects after a bank visit, and "All" cannot assume a worn seal away. */
+	@Test
+	public void aBankedSealDoesNotStopTheBankerAndAWornOneIsNeverAssumedAway()
+	{
+		final int booth = WorldPointUtil.packWorldPoint(2098, 3919, 0);
+		Item seal = new Item(ItemID.LUNAR_SEAL_OF_PASSAGE, 1);
+		when(config.includeBankPath()).thenReturn(true);
+		setupInventory();
+		setupEquipment();
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY_AND_BANK, Map.of(2448, 200));
+		pathfinderConfig.setBankSnapshot(new Item[]{seal});
+		pathfinderConfig.refresh();
+		assertTrue(lunarInteraction(booth, false, 3843));
+		assertTrue("a seal stored in the bank stays there", lunarInteraction(booth, true, 3843));
+
+		setupEquipment(seal);
+		pathfinderConfig = pathfinderConfig.copyForPlanning();
+		pathfinderConfig.refresh();
+		assertFalse("All cannot make a banker eject a sealed player", lunarInteraction(booth, false, 3843));
+		assertFalse(lunarInteraction(booth, true, 3843));
+	}
+
+	/** The same rule for the other single "must not carry" rows: a banked Skavid map or glowing fungus is not carried. */
+	@Test
+	public void bankedAbsenceItemsDoNotBlockTheMaplessCaveOrTheFungusFreeStairs()
+	{
+		int[][] cases = {{ItemID.SKAVIDMAP, 2562, 3024, 2523, 3070}, {ItemID.GLOWING_FUNGUS, 2691, 4437, 2712, 4593}};
+		for (int[] link : cases)
+		{
+			Item item = new Item(link[0], 1);
+			when(config.includeBankPath()).thenReturn(true);
+			setupInventory();
+			setupEquipment();
+			setupConfigWithBank(item);
+			int origin = WorldPointUtil.packWorldPoint(link[1], link[2], 0);
+			int end = WorldPointUtil.packWorldPoint(link[3], link[4], 0);
+			assertTrue("banked " + link[0], transportsForStep(origin, true).stream().anyMatch(row -> row.getDestination() == end));
+			setupInventory(item);
+			pathfinderConfig = pathfinderConfig.copyForPlanning();
+			pathfinderConfig.refresh();
+			assertFalse("carried " + link[0] + " in All", transportsForStep(origin, false).stream().anyMatch(row -> row.getDestination() == end));
+		}
+	}
+
 	private boolean lunarInteraction(int origin, int id)
 	{
-		return transportsForStep(origin, false).stream().anyMatch(t -> isObject(t, id));
+		return lunarInteraction(origin, false, id);
+	}
+
+	private boolean lunarInteraction(int origin, boolean bankVisited, int id)
+	{
+		return transportsForStep(origin, bankVisited).stream().anyMatch(t -> isObject(t, id));
 	}
 
 	private static boolean isObject(Transport transport, int id)
